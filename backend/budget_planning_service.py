@@ -58,6 +58,57 @@ def save_settings(data):
     except Exception: db.rollback(); raise
 
 
+def _projected_balance_before_month(db, reserve, month, today):
+    """Include still-open months' planned deposits in a future reserve balance.
+
+    A future month's required deposit must be calculated after the expected
+    deposits from earlier, unclosed months. Actual deposits are already in the
+    balance, so only the unfunded part of each earlier month's plan is added.
+    Closed months are deliberately left to their recorded movements.
+    """
+    from budget_reserves_service import _balance, plan
+
+    saved = _balance(db, reserve['id'])
+    current_month = today.strftime('%Y-%m')
+    if month <= current_month or reserve['monthly_amount_cents'] is not None:
+        return saved
+
+    year, current = map(int, current_month.split('-'))
+    while f'{year:04d}-{current:02d}' < month:
+        prior_month = f'{year:04d}-{current:02d}'
+        month_start = f'{prior_month}-01'
+        if (reserve['is_archived'] or
+                (reserve['completed_at'] and reserve['completed_at'][:7] <= prior_month) or
+                reserve['start_date'][:7] > prior_month or
+                db.execute('SELECT 1 FROM budget_month_closings WHERE month=?', (prior_month,)).fetchone()):
+            year, current = (year + 1, 1) if current == 12 else (year, current + 1)
+            continue
+
+        stored = db.execute('SELECT amount_cents FROM budget_reserve_month_plans WHERE reserve_id=? AND month=?',
+                            (reserve['id'], prior_month)).fetchone()
+        funded = db.execute('''SELECT COALESCE(SUM(CASE WHEN kind='ADD' THEN amount_cents
+                WHEN kind='RELEASE' THEN -amount_cents ELSE 0 END),0)
+            FROM budget_reserve_movements WHERE reserve_id=? AND substr(date,1,7)=?''',
+            (reserve['id'], prior_month)).fetchone()[0]
+        if stored:
+            planned = stored['amount_cents']
+        else:
+            cursor = today if prior_month == current_month else date.fromisoformat(month_start)
+            recommendation = plan(reserve['target_cents'], max(0, saved-funded), reserve['start_date'],
+                                  reserve['due_date'], cursor, False)
+            amount = (round(recommendation['monthly_required']*100)
+                      if recommendation['next_contribution_date'] and
+                      recommendation['next_contribution_date'][:7] <= prior_month else 0)
+            if recommendation['urgent'] and reserve['due_date'][:7] == prior_month:
+                amount = round(recommendation['remaining']*100)
+            planned = max(0, funded, amount)
+
+        # Reflect actual deposits already included in `saved` only once.
+        saved += max(0, planned-max(0, funded))
+        year, current = (year + 1, 1) if current == 12 else (year, current + 1)
+    return saved
+
+
 def reserve_plans(db,month):
     from budget_reserves_service import plan,_balance
     today=date.today()
@@ -90,6 +141,8 @@ def reserve_plans(db,month):
                 FROM budget_reserve_movements WHERE reserve_id=? AND substr(date,1,7)<=?''',(row['id'],month)).fetchone()[0]
         else:
             saved=_balance(db,row['id'])
+            if month>today.strftime('%Y-%m') and row['monthly_amount_cents'] is None:
+                saved=_projected_balance_before_month(db,row,month,today)
         if monthly:
             from budget_media_service import allocated_cents
             contributed=funded
