@@ -1,8 +1,7 @@
 import { Gauge } from 'lucide-react';
 import type { BudgetWorkspace } from '../../api_budget_workspace';
 import { budgetSpendingPace } from './spendingPaceModel';
-
-const money = (amount: number) => new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' }).format(amount);
+import { planningMoney as money } from './planningHelpers';
 export default function BudgetSpendingPace({ data, today = new Date().toLocaleDateString('sv-SE') }: { data: BudgetWorkspace; today?: string }) {
   const p = budgetSpendingPace(data, today);
   const excluded=data.categories.filter(c=>c.daily_pace_included===false&&!data.categories.some(parent=>parent.id===c.parent_id&&parent.daily_pace_included===false));

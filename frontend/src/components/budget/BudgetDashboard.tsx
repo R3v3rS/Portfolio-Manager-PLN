@@ -68,7 +68,7 @@ export default function BudgetDashboard() {
 
   useEffect(() => {
     if (targetAccountId) {
-      budgetApi.getEnvelopes(targetAccountId).then(setTargetAccountEnvelopes).catch(console.error);
+      budgetApi.getEnvelopes(targetAccountId).then(setTargetAccountEnvelopes).catch(() => undefined);
     } else {
       setTargetAccountEnvelopes([]);
     }
@@ -95,8 +95,8 @@ export default function BudgetDashboard() {
     try {
       const data = await budgetApi.getCategories();
       setCategories(data);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      /* Categories are optional; ignore load failures. */
     }
   }, []);
 
@@ -104,8 +104,8 @@ export default function BudgetDashboard() {
     try {
       const data = await portfolioApi.list();
       setPortfolios(data.portfolios);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      /* Portfolios are optional; ignore load failures. */
     }
   }, []);
 

@@ -56,7 +56,7 @@ def category_workspace(db, month, through=None, pln_only=False):
     currency = " AND UPPER(COALESCE(a.currency,'PLN'))='PLN'" if pln_only else ''
     spent = dict(db.execute('''SELECT l.category_id,SUM(CASE WHEN e.kind='EXPENSE' THEN l.amount_cents ELSE -l.amount_cents END) FROM budget_entry_lines_v2 l
         JOIN budget_entries_v2 e ON e.id=l.entry_id JOIN budget_accounts a ON a.id=e.account_id
-        WHERE (e.kind='EXPENSE' OR EXISTS(SELECT 1 FROM budget_purchase_refunds r WHERE r.entry_id=e.id)) AND e.date BETWEEN ? AND ?''' + currency + ' GROUP BY l.category_id',
+        WHERE (e.kind='EXPENSE' OR EXISTS(SELECT 1 FROM budget_purchase_refunds r WHERE r.entry_id=e.id)) AND e.date BETWEEN ? AND ? AND e.annual_expense_id IS NULL''' + currency + ' GROUP BY l.category_id',
         (month+'-01', end)))
     from budget_default_plan_service import resolve
     manual, plan_sources = resolve(db, month)

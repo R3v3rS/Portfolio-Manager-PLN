@@ -17,6 +17,7 @@ from routes import portfolio_bp
 from routes_budget import budget_bp
 from routes_budget_workspace import workspace_bp
 from routes_budget_reserves import reserves_bp
+from routes_budget_annual import annual_bp
 from routes_budget_accounts import accounts_bp
 from routes_budget_planning import planning_bp
 from routes_cash_forecast import forecast_bp
@@ -129,6 +130,7 @@ def create_app():
     app.register_blueprint(budget_bp, url_prefix='/api/budget')
     app.register_blueprint(workspace_bp, url_prefix='/api/budget/workspace')
     app.register_blueprint(reserves_bp, url_prefix='/api/budget/reserves')
+    app.register_blueprint(annual_bp, url_prefix='/api/budget/annual')
     app.register_blueprint(accounts_bp, url_prefix='/api/budget/accounts')
     app.register_blueprint(planning_bp, url_prefix='/api/budget/planning')
     app.register_blueprint(forecast_bp, url_prefix='/api/budget/forecast')

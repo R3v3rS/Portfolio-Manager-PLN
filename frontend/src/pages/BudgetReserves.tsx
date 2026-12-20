@@ -10,11 +10,11 @@ import {ReserveMonthlyStatement,ReserveOperationSummary} from '../components/bud
 import ReserveBatchFunding from '../components/budget/ReserveBatchFunding';
 import { budgetImportsApi, type ExpenseCandidate } from '../api_budget_imports';
 import { extractErrorMessageFromUnknown } from '../http/response';
+import { planningMoney as money } from '../components/budget/planningHelpers';
 import '../components/budget/budgetWorkspace.css';
 import '../components/budget/budgetReserves.css';
 import '../components/budget/budgetAccounts.css';
 
-const money = (value: number) => new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'}).format(value);
 const dayText = (day: string) => new Date(day+'T12:00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'});
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 type Editor = {kind:'PLAN';item:Reserve|null} | {kind:ReserveMovementKind;item:Reserve};

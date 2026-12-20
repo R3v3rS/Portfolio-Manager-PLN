@@ -14,7 +14,7 @@ def category_details(db, month, categories, bills, loans, reserves):
             EXISTS(SELECT 1 FROM budget_reserve_movements p WHERE p.budget_entry_id=COALESCE(r.purchase_entry_id,e.id)) reserve
         FROM budget_entry_lines_v2 l JOIN budget_entries_v2 e ON e.id=l.entry_id
         LEFT JOIN budget_purchase_refunds r ON r.entry_id=e.id
-        WHERE substr(e.date,1,7)=? AND (e.kind='EXPENSE' OR r.entry_id IS NOT NULL)''', (month,)):
+        WHERE substr(e.date,1,7)=? AND (e.kind='EXPENSE' OR r.entry_id IS NOT NULL) AND e.annual_expense_id IS NULL''', (month,)):
         if row['bill'] or row['loan'] or row['reserve'] or row['category_id'] in media_ids:
             continue
         daily[row['category_id']] += row['amount_cents'] * (-1 if row['purchase_entry_id'] else 1)

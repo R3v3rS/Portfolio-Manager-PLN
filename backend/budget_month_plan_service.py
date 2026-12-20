@@ -14,6 +14,8 @@ def rows(db, month, categories, bills, loans, reserves, totals):
         LEFT JOIN budget_purchase_refunds r ON r.entry_id=e.id WHERE substr(e.date,1,7)=?''', (month,)):
         if entry['kind'] != 'EXPENSE' and not entry['purchase_entry_id']:
             continue
+        if entry['annual_expense_id']:
+            continue
         original = entry['purchase_entry_id'] or entry['id']
         kind = 'DAILY'
         if db.execute('SELECT 1 FROM budget_bill_payments_v2 WHERE entry_id=?', (original,)).fetchone():

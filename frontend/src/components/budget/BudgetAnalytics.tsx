@@ -27,8 +27,8 @@ export default function BudgetAnalytics({ selectedAccountId }: Props) {
       setLoading(true);
       const res = await budgetApi.getAnalytics<AnalyticsData>(selectedAccountId, year, month);
       setData(res);
-    } catch (error) {
-      console.error("Failed to fetch analytics", error);
+    } catch {
+      /* Analytics are optional; ignore load failures. */
     } finally {
       setLoading(false);
     }

@@ -6,13 +6,13 @@ import { TrendChart } from '../charts/ChartKit';
 import { chartColors } from '../charts/chartTheme';
 import { budgetChartData } from './budgetChartModel';
 import BudgetSpendingPace from './BudgetSpendingPace';
+import { planningMoney as money } from './planningHelpers';
 
 export default function BudgetCharts({ data }: { data: BudgetWorkspace }) {
   const [metric,setMetric]=useState<'daily'|'cash'|'budget'>('daily');
   const chart = budgetChartData(data, new Date().toLocaleDateString('sv-SE'), 0);
   const pace=data.chart?.map(p=>({date:p.date,spent:metric==='daily'?(p.daily_spent===undefined?chart.dailyPace.find(d=>d.date===p.date)?.spent??null:p.daily_spent):metric==='cash'?p.cash_spent:p.budget_spent,plan:metric==='daily'?(p.daily_plan??chart.dailyPace.find(d=>d.date===p.date)?.plan??0):metric==='cash'?p.cash_plan:p.budget_plan}))??(metric==='daily'?chart.dailyPace:chart.pace);
   const fixed=data.fixed_costs;
-  const money=(amount:number)=>new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'}).format(amount);
   return <div className="budget-chart-stack">
     <BudgetSpendingPace data={data}/>
     <section className="chart-panel">
