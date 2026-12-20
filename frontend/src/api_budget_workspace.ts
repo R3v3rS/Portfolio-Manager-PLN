@@ -6,7 +6,7 @@ const client = createApiClient('/budget/workspace');
 export type BudgetAccount = { id: number; name: string; balance: number; currency: string; account_type?:'BANK'|'CREDIT_CARD' };
 export type BudgetCategory = {
   plan_source?:'DEFAULT'|'MONTH'|'MEDIA'|'NONE'; plan_source_month?:string|null; default_plan?:number|null;
-  plan_details?: {ordinary_planned:number;ordinary_spent:number;ordinary_remaining:number;payments_planned:number;payments_pending:number;media_remaining:number;ordinary_over:number};
+  plan_details?: {ordinary_planned:number;ordinary_spent:number;ordinary_remaining:number;payments_planned:number;payments_pending:number;media_remaining:number;goal_reserve_planned?:number;goal_reserve_funded?:number;goal_reserve_remaining?:number;ordinary_over:number};
   id: number; name: string; icon: string; manual_plan: number;
   planned_bills: number; planned: number; spent: number; remaining: number;
   monthly_reserve_plan?:number; monthly_reserve_managed?:boolean; actual_spent?:number;

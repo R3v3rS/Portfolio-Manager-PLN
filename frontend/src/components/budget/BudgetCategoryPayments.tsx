@@ -13,18 +13,20 @@ export default function BudgetCategoryPayments({ category, data, reload }: { cat
   const bills = data.bills.filter(bill => ids.includes(bill.category_id));
   const loans = data.planning?.loans?.filter(loan => loan.category_id !== null && ids.includes(loan.category_id)) ?? [];
   const media = data.planning?.reserve_plans.filter(reserve => reserve.monthly_amount != null && !reserve.open_ended && reserve.category_id != null && ids.includes(reserve.category_id)) ?? [];
+  const goalReserves = data.planning?.reserve_plans.filter(reserve => (reserve.monthly_amount == null || reserve.open_ended) && reserve.category_id != null && ids.includes(reserve.category_id)) ?? [];
   const [editing, setEditing] = useState<BudgetBill | null | undefined>(), [paying, setPaying] = useState<BudgetBill | null>(null);
   const [showPaid, setShowPaid] = useState(false);
   const pending = bills.some(bill=>bill.status!=='PAID') || loans.some(loan=>!loan.paid);
   const paidCount = bills.filter(bill=>bill.status==='PAID').length + loans.filter(loan=>loan.paid).length;
-  const hasPayments = bills.length+loans.length+media.length>0 || category.planned_bills>0;
+  const hasPayments = bills.length+loans.length+media.length+goalReserves.length>0 || category.planned_bills>0;
   const plan = category.plan_details;
   const ordinaryPlan = plan?.ordinary_planned ?? Math.max(0, category.planned - category.planned_bills);
   return <>
     {hasPayments&&<div className="budget-category-allocation" aria-label={`Podział limitu: ${category.name}`}>
       <div className="budget-allocation-values">
-        <div><span>Płatności i pule w limicie</span><b>{money(category.planned_bills)}</b><small>Rachunki, raty i miesięczne media</small></div>
+        <div><span>Rachunki, raty i media</span><b>{money(category.planned_bills)}</b><small>Wliczone we wspólny limit</small></div>
         <div><span>Pozostałe zaplanowane wydatki</span><b>{money(ordinaryPlan)}</b><small>Limity zakupów w kategorii i podkategoriach</small></div>
+        {plan&&(plan.goal_reserve_planned??0)>0&&<div><span>Odłożenie na rezerwę</span><b>{money(plan.goal_reserve_planned??0)}</b><small>Wpłacono {money(plan.goal_reserve_funded??0)} · do odłożenia {money(plan.goal_reserve_remaining??0)}</small></div>}
 
       </div>
       {(category.reserve_covered ?? 0) > 0 && <p>Poza tym limitem: {money(category.reserve_covered ?? 0)} finansowane odłożoną rezerwą.</p>}
@@ -41,6 +43,10 @@ export default function BudgetCategoryPayments({ category, data, reload }: { cat
       {media.map(reserve => <div className="budget-category-payment" key={`media:${reserve.reserve_id}`}>
         <div><strong>{reserve.name} · miesięczna pula</strong><small>Plan {money(reserve.planned)} · wykonano {money(reserve.funded)} · brakuje {money(reserve.remaining)}</small><small>Płatności i odłożenia wykorzystują tę samą pulę.</small></div>
         <b>{money(reserve.planned)}</b><Link className="budget-text-button" to={`/budget?view=plan&month=${data.month}#reserve-month-plans`}>Sprawdź pulę / odłóż</Link>
+      </div>)}
+      {goalReserves.map(reserve => <div className="budget-category-payment" key={`goal:${reserve.reserve_id}`}>
+        <div><strong>{reserve.name} · rezerwa w limicie</strong><small>Plan {money(reserve.planned)} · wpłacono {money(reserve.funded)} · pozostało {money(reserve.remaining)}</small><small>Limit tej kategorii dzielimy między zwykłe wydatki i odkładanie. Wpłata nie jest doliczana drugi raz.</small></div>
+        <b>{money(reserve.planned)}</b><Link className="budget-text-button" to={`/budget?view=plan&month=${data.month}#reserve-month-plans`}>Zobacz odłożenie</Link>
       </div>)}
       {[category, ...children].map(group => {
         const groupedBills = bills.filter(bill => bill.category_id === group.id && (!pending||showPaid||bill.status!=='PAID'));

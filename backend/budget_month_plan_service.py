@@ -31,8 +31,13 @@ def rows(db, month, categories, bills, loans, reserves, totals):
     from budget_commitments_service import pending_by_root
     outstanding=pending_by_root(db,month,categories,loans,include_monthly=False)
     media_left=defaultdict(int)
+    goal_planned=defaultdict(int)
     for r in media:media_left[roots[r['category_id']]]+=round(r['remaining']*100)
-    daily_remaining=sum(max(0,round(c['remaining']*100)-outstanding.get(c['id'],0)-media_left[c['id']]) for c in categories if not c['parent_id'])/100
+    for r in ordinary:
+        if r.get('category_id') is not None:
+            goal_planned[roots[r['category_id']]]+=round(r['planned']*100)
+    daily_plan=max(0,daily_plan-sum(goal_planned.values())/100)
+    daily_remaining=sum(max(0,round(c['remaining']*100)-outstanding.get(c['id'],0)-media_left[c['id']]-goal_planned[c['id']]) for c in categories if not c['parent_id'])/100
     def row(kind, name, planned, performed, left):
         return dict(kind=kind,name=name,planned=round(planned,2),done=round(performed,2),remaining=round(left,2))
     result = [
