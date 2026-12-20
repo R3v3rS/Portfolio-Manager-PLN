@@ -13,6 +13,8 @@ def initialize(db):
         db.execute('ALTER TABLE budget_reserves ADD COLUMN monthly_start_month TEXT')
     if 'open_ended' not in reserve_columns:
         db.execute('ALTER TABLE budget_reserves ADD COLUMN open_ended INTEGER NOT NULL DEFAULT 0 CHECK(open_ended IN (0,1))')
+    if 'funding_counts_as_cost' not in reserve_columns:
+        db.execute('ALTER TABLE budget_reserves ADD COLUMN funding_counts_as_cost INTEGER NOT NULL DEFAULT 0 CHECK(funding_counts_as_cost IN (0,1))')
     columns = {
         'interval_months': 'INTEGER NOT NULL DEFAULT 1 CHECK(interval_months IN (1,3,12))',
         'end_month': 'TEXT', 'promotion_end': 'TEXT', 'notice_date': 'TEXT',

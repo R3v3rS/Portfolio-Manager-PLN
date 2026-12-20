@@ -162,7 +162,7 @@ def reserve_plans(db,month):
         result.append(dict(reserve_id=row['id'],name=row['name'],account_id=row['account_id'],account_name=row['account_name'],
             category_id=row['category_id'],
             monthly_amount=(target if row['open_ended'] else row['monthly_amount_cents'])/100 if monthly else None,
-            open_ended=bool(row['open_ended']) if monthly else False,
+            open_ended=bool(row['open_ended']) if monthly else False,funding_counts_as_cost=bool(row['funding_counts_as_cost']),
             contributed=contributed/100 if monthly else funded/100,
             due_date=row['due_date'],recommended=recommendation/100,planned=target/100,funded=max(0,funded)/100,
             remaining=max(0,target-max(0,funded))/100,priority=stored['priority'] if stored else 2,

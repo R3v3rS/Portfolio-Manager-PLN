@@ -24,6 +24,7 @@ def category_details(db, month, categories, bills, loans, reserves):
     goal_funded = defaultdict(int)
     goal_left = defaultdict(int)
     bill_reserve_ids = {bill.get('reserve_id') for bill in bills if bill.get('reserve_id') is not None}
+    goal_cost = defaultdict(int)
     for bill in bills:
         if bill['status'] != 'PAID' and bill['reserve_id'] not in {
                 r['reserve_id'] for r in reserves if r['category_id'] in media_ids}:
@@ -39,11 +40,13 @@ def category_details(db, month, categories, bills, loans, reserves):
             goal_planned[reserve['category_id']] += round(reserve['planned'] * 100)
             goal_funded[reserve['category_id']] += round(reserve['funded'] * 100)
             goal_left[reserve['category_id']] += round(reserve['remaining'] * 100)
+            if reserve.get('funding_counts_as_cost'):
+                goal_cost[reserve['category_id']] += round(reserve['funded'] * 100)
     result = {}
     for category in categories:
         ids = [category['id'], *[c['id'] for c in categories if c['parent_id'] == category['id']]]
         planned = max(0, round((category['planned'] - category['planned_bills']) * 100))
-        spent = sum(daily[i] for i in ids)
+        spent = sum(daily[i] + goal_cost[i] for i in ids)
         linked_plan = sum(goal_planned[i] for i in ids)
         linked_funded = sum(goal_funded[i] for i in ids)
         linked_left = sum(goal_left[i] for i in ids)
