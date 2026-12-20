@@ -67,12 +67,16 @@ def category_workspace(db, month, through=None, pln_only=False):
     coverage, settled = category_coverage(db,month)
     for category_id,amount in settled.items():
         spent[category_id]=spent.get(category_id,0)-amount
-    from budget_media_service import category_targets, category_adjustments
+    from budget_media_service import category_targets, category_adjustments, goal_cost_adjustments
     media = category_targets(db,month)
     # The envelope's month override is authoritative for its dedicated category.
     # A former manual limit must not silently undo a smaller monthly correction.
     for category_id in media: manual[category_id]=0
     for category_id,amount in category_adjustments(db,month,end,pln_only).items():
+        spent[category_id]=spent.get(category_id,0)+amount
+    # A goal reserve flagged funding_counts_as_cost treats its deposit as the
+    # month's cost in its own category, exactly like the media pools.
+    for category_id,amount in goal_cost_adjustments(db,month,end,pln_only).items():
         spent[category_id]=spent.get(category_id,0)+amount
     from budget_bill_schedule import category_bill_cents
     from budget_rollover_service import carries

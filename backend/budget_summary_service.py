@@ -114,7 +114,10 @@ def monthly_budget_totals(db, month):
         root_id=category_to_root.get(reserve.get('category_id')) if reserve.get('category_id') is not None else None
         if root_id in reserve_remaining_by_root:
             reserve_remaining_by_root[root_id]+=remaining_cents
-            reserve_funded_by_root[root_id]+=funded_cents
+            # A flagged deposit already counts in its category's spent, so it
+            # must not be removed from the remaining plan a second time.
+            if not reserve.get('funding_counts_as_cost'):
+                reserve_funded_by_root[root_id]+=funded_cents
         else:
             reserve_extra_cents+=remaining_cents
     remaining=round(sum(max(0,round(c['remaining']*100)-reserve_funded_by_root[c['id']],outstanding.get(c['id'],0),reserve_remaining_by_root[c['id']]) for c in categories if c['parent_id'] is None)/100+outstanding.get(None,0)/100,2)

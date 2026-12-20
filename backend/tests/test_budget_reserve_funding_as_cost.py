@@ -10,6 +10,7 @@ from database import get_db, init_db
 from budget_month_plan_service import rows as month_plan_rows
 from budget_plan_read_service import category_details
 from budget_planning_service import reserve_plans
+from budget_category_hierarchy_service import category_workspace
 import budget_reserves_service as service
 
 
@@ -80,6 +81,8 @@ class FundingAsCostTest(unittest.TestCase):
         self.assertEqual(rows['RESERVES']['done'], 0)
         details = category_details(get_db(), '2026-12', categories, [], [], reserves)
         self.assertEqual(details[self.category]['ordinary_spent'], 120)
+        workspace = {c['id']: c for c in category_workspace(get_db(), '2026-12')}
+        self.assertEqual(workspace[self.category]['spent'], 120)
 
     def test_spend_from_flagged_reserve_is_not_month_cost_again(self):
         reserve = self.create(funding_counts_as_cost=True)
@@ -92,6 +95,24 @@ class FundingAsCostTest(unittest.TestCase):
         self.assertEqual(rows['RESERVE_COST']['done'], 120)
         self.assertEqual(rows['RESERVE_COST']['month_cost'], 0)
         self.assertEqual(rows['DAILY']['done'], 0)
+        workspace = {c['id']: c for c in category_workspace(get_db(), '2027-01')}
+        self.assertEqual(workspace[self.category]['spent'], 0)
+
+    def test_flag_does_not_change_the_remaining_plan(self):
+        from budget_summary_service import monthly_budget_totals
+        db = get_db()
+        db.execute("INSERT INTO budget_plans_v2(category_id,month,amount_cents) "
+                   "VALUES(?,'2026-12',20000)", (self.category,))
+        db.commit()
+        reserve = self.create(funding_counts_as_cost=True)
+        self.move(reserve, 'ADD', 30)
+        # Whether the deposit counts as this month's cost or as a set-aside it
+        # must reduce the remaining plan exactly once, so the flag cannot change it.
+        flagged = monthly_budget_totals(db, '2026-12')['remaining_commitments']
+        db.execute('UPDATE budget_reserves SET funding_counts_as_cost=0 WHERE id=?', (reserve,))
+        db.commit()
+        plain = monthly_budget_totals(db, '2026-12')['remaining_commitments']
+        self.assertEqual(flagged, plain)
 
 
 if __name__ == '__main__':
