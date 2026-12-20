@@ -15,7 +15,7 @@ def flows(db, first, end, pln_only=False):
         COALESCE(SUM(CASE WHEN r.entry_id IS NOT NULL THEN e.amount_cents ELSE 0 END),0)
         FROM budget_entries_v2 e''' + account_join + '''
         LEFT JOIN budget_purchase_refunds r ON r.entry_id=e.id
-        WHERE e.date BETWEEN ? AND ?''' + currency, (first,end)).fetchone()
+        WHERE e.date BETWEEN ? AND ? AND e.annual_expense_id IS NULL''' + currency, (first,end)).fetchone()
 
 
 def create(purchase_id, data):

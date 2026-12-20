@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
-import { CalendarDays, Camera, ChevronLeft, ChevronRight, FileUp, LayoutDashboard, List, Pencil, Plus, ReceiptText, Settings2, Target, TrendingUp, Wallet } from 'lucide-react';
+import { CalendarDays, CalendarRange, Camera, ChevronLeft, ChevronRight, FileUp, LayoutDashboard, List, Pencil, Plus, ReceiptText, Settings2, Target, TrendingUp, Wallet } from 'lucide-react';
 import { planningToday } from './planningHelpers';
 import './budgetClarity.css';
 import './budgetUsability.css';
@@ -34,6 +34,7 @@ export default function BudgetNavigation({ active, month: selected, onMonth, onV
     { id: 'entries', name: 'Transakcje', icon: List, href: budgetHref('entries', month), local: true },
     { id: 'bills', name: 'Rachunki i raty', icon: ReceiptText, href: budgetHref('bills', month), local: true },
     { id: 'reserves', name: 'Rezerwy', icon: Target, href: `/budget/reserves?month=${month}` },
+    { id: 'annual', name: 'Wydatki roczne', icon: CalendarRange, href: `/budget/annual?year=${month.slice(0, 4)}` },
     { id: 'accounts', name: 'Konta', icon: Wallet, href: `/budget/accounts?month=${month}` },
     { id: 'forecast', name: 'Prognoza', icon: TrendingUp, href: `/budget/forecast?month=${month}` },
   ];

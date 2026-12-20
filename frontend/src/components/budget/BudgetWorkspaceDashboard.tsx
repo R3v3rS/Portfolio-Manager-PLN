@@ -39,14 +39,12 @@ import './budgetWorkspace.css';
 import './budgetPlanning.css';
 import './budgetVisual.css';
 import { useBudgetForecast } from './useBudgetForecast';
+import { planningMoney as money } from './planningHelpers';
 
 type View = 'overview' | 'plan' | 'entries' | 'bills' | 'cycle' | 'purchases' | 'settings';
 type EntryMode = 'INCOME' | 'EXPENSE' | 'RECEIPT';
 type LineDraft = { category_id: string; label: string; amount: string };
 
-const money = (value: number) => new Intl.NumberFormat('pl-PL', {
-  style: 'currency', currency: 'PLN', maximumFractionDigits: 2,
-}).format(value);
 const localToday = () => {
   const today = new Date();
   return today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' +

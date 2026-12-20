@@ -456,6 +456,8 @@ def replace_entry(entry_id):
             raise ValidationError('Ten wpływ rozlicza plan dochodu. Usuń błędny wpis i zapisz otrzymanie ponownie.')
         if db.execute('SELECT 1 FROM budget_reserve_movements WHERE budget_entry_id=?',(entry_id,)).fetchone():
             raise ValidationError('Ten wydatek rozlicza rezerwę. Korektę zapisz osobnym wpisem, aby zachować historię cyklu.')
+        if old['annual_expense_id']:
+            raise ValidationError('Ten wydatek rozlicza wydatek roczny. Cofnij płatność na ekranie wydatków rocznych.')
         if db.execute('SELECT 1 FROM budget_bill_payments_v2 WHERE entry_id=?',(entry_id,)).fetchone():
             raise ValidationError('Najpierw cofnij rozliczenie rachunku, zanim zmienisz ten wydatek.')
         if db.execute('SELECT 1 FROM loan_installment_payments WHERE budget_entry_id=? UNION ALL SELECT 1 FROM loan_overpayments WHERE budget_entry_id=?',(entry_id,entry_id)).fetchone():
@@ -525,6 +527,8 @@ def delete_entry(entry_id):
             raise ValidationError('Najpierw usuń zwroty powiązane z zakupem.')
         if db.execute('SELECT 1 FROM budget_reserve_movements WHERE budget_entry_id=?',(entry_id,)).fetchone():
             raise ValidationError('Ten wydatek rozlicza rezerwę i jest częścią historii jej cyklu.')
+        if row['annual_expense_id']:
+            raise ValidationError('Ten wydatek rozlicza wydatek roczny. Cofnij płatność na ekranie wydatków rocznych.')
         if db.execute('SELECT 1 FROM budget_settlements WHERE entry_id=?',(entry_id,)).fetchone():
             raise ValidationError('Cofnij rozliczenie na ekranie rachunków. Podgląd pokaże zmianę salda i zachowa historię korekty.')
         if db.execute('SELECT 1 FROM loan_installment_payments WHERE budget_entry_id=? UNION ALL SELECT 1 FROM loan_overpayments WHERE budget_entry_id=?',(entry_id,entry_id)).fetchone():

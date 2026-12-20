@@ -10,6 +10,7 @@ const LoansDashboard = lazy(() => import('./components/loans/LoansWorkspaceDashb
 const LoanSimulator = lazy(() => import('./components/loans/LoanWorkspaceDetail'));
 const BudgetDashboard = lazy(() => import('./components/budget/BudgetWorkspaceDashboard'));
 const BudgetReserves = lazy(() => import('./pages/BudgetReserves'));
+const BudgetAnnual = lazy(() => import('./pages/BudgetAnnual'));
 const BudgetAccounts = lazy(() => import('./pages/BudgetAccounts'));
 const CashForecast = lazy(() => import('./pages/CashForecast'));
 const BudgetImports = lazy(() => import('./pages/BudgetImports'));
@@ -47,6 +48,7 @@ function App() {
             <Route path="/loans/:id" element={<LoanSimulator />} />
             <Route path="/budget" element={<BudgetDashboard />} />
             <Route path="/budget/reserves" element={<BudgetReserves />} />
+            <Route path="/budget/annual" element={<BudgetAnnual />} />
             <Route path="/budget/accounts" element={<BudgetAccounts />} />
             <Route path="/budget/forecast" element={<CashForecast />} />
             <Route path="/budget/imports" element={<BudgetImports />} />

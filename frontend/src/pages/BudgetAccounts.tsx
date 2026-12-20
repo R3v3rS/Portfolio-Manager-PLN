@@ -5,11 +5,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRightLeft, CheckCheck, CreditCard, History, Plus, RefreshCw, ShieldCheck, Wallet, X } from 'lucide-react';
 import { accountsApi, type AccountsWorkspace, type ManagedAccount, type AccountHistory } from '../api_accounts';
 import { extractErrorMessageFromUnknown } from '../http/response';
+import { planningMoney as money } from '../components/budget/planningHelpers';
 import '../components/budget/budgetWorkspace.css';
 import '../components/budget/budgetReserves.css';
 import '../components/budget/budgetAccounts.css';
 
-const money=(n:number)=>new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'}).format(n);
 const dayText=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'});
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 type Editor={kind:'ADD'}|{kind:'TRANSFER';source?:number;target?:number;reserve?:number}|{kind:'RECONCILE';account:ManagedAccount}|{kind:'OPENING';account:ManagedAccount}|{kind:'MARK_OPENING';account:ManagedAccount;record:AccountHistory};

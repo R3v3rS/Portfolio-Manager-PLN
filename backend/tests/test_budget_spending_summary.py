@@ -10,7 +10,7 @@ class BudgetSpendingSummaryTest(unittest.TestCase):
         self.db = sqlite3.connect(':memory:')
         self.addCleanup(self.db.close)
         self.db.execute('''CREATE TABLE budget_entries_v2 (
-            date TEXT, kind TEXT, amount_cents INTEGER, cash_effect INTEGER)''')
+            date TEXT, kind TEXT, amount_cents INTEGER, cash_effect INTEGER, annual_expense_id INTEGER)''')
         self.db.execute('''CREATE TABLE budget_reserve_movements (
             date TEXT, kind TEXT, budget_cost_cents INTEGER)''')
         self.db.execute('ALTER TABLE budget_entries_v2 ADD COLUMN id INTEGER')

@@ -32,8 +32,8 @@ export default function TransactionHistory({ selectedAccountId, categories, enve
     try {
       const data = await budgetApi.getTransactions<Transaction[]>(selectedAccountId, selectedEnvelopeId, selectedCategoryId);
       setTransactions(data);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      /* History is optional; ignore load failures. */
     } finally {
       setLoading(false);
     }

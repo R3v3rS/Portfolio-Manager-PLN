@@ -687,6 +687,28 @@ def init_db(app):
             db.execute('ALTER TABLE budget_reserve_movements ADD COLUMN account_id INTEGER REFERENCES budget_accounts(id)')
         db.execute('''UPDATE budget_reserve_movements SET account_id=(
             SELECT account_id FROM budget_reserves WHERE id=reserve_id) WHERE account_id IS NULL''')
+        db.execute('''CREATE TABLE IF NOT EXISTS budget_annual_expenses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            year INTEGER NOT NULL,
+            planned_cents INTEGER NOT NULL CHECK(planned_cents > 0),
+            category_id INTEGER REFERENCES budget_categories_v2(id),
+            account_id INTEGER NOT NULL REFERENCES budget_accounts(id),
+            due_date TEXT,
+            status TEXT NOT NULL DEFAULT 'PLANNED' CHECK(status IN ('PLANNED','DONE','CANCELLED')),
+            notes TEXT NOT NULL DEFAULT '',
+            paid_entry_id INTEGER REFERENCES budget_entries_v2(id),
+            paid_date TEXT,
+            version INTEGER NOT NULL DEFAULT 1,
+            request_id TEXT UNIQUE NOT NULL,
+            request_payload TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )''')
+        db.execute('CREATE INDEX IF NOT EXISTS idx_budget_annual_expenses_year ON budget_annual_expenses(year)')
+        entry_columns = {row['name'] for row in db.execute('PRAGMA table_info(budget_entries_v2)')}
+        if 'annual_expense_id' not in entry_columns:
+            db.execute('ALTER TABLE budget_entries_v2 ADD COLUMN annual_expense_id INTEGER REFERENCES budget_annual_expenses(id)')
         db.execute('''CREATE TABLE IF NOT EXISTS budget_account_transfers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             source_account_id INTEGER NOT NULL REFERENCES budget_accounts(id),
