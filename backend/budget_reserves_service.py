@@ -114,6 +114,8 @@ def _fields(data):
         raise ValidationError('Opis może mieć najwyżej 2000 znaków.')
     open_ended=data.get('open_ended',False)
     if type(open_ended) is not bool: raise ValidationError('Nieprawidłowy tryb rezerwy.')
+    funding_as_cost=data.get('funding_counts_as_cost',False)
+    if type(funding_as_cost) is not bool: raise ValidationError('Nieprawidłowa opcja liczenia wpłaty jako kosztu.')
     if open_ended:
         monthly=cents(data.get('monthly_amount') if data.get('monthly_amount') is not None else 0,'Stały plan miesięczny',allow_zero=True)
     else:
@@ -125,7 +127,7 @@ def _fields(data):
     frequency = data.get('frequency','YEARLY')
     if frequency not in ('ONCE','YEARLY'):
         raise ValidationError('Wybierz koszt jednorazowy albo coroczny.')
-    return name, notes.strip(), positive_id(data.get('account_id'), 'konto'), amount, due, frequency, monthly, open_ended
+    return name, notes.strip(), positive_id(data.get('account_id'), 'konto'), amount, due, frequency, monthly, open_ended, funding_as_cost
 
 
 def _now():
@@ -134,7 +136,7 @@ def _now():
 
 def save(data, reserve_id=None):
     fields = _fields(data)
-    name, notes, account_id, amount, due, frequency, monthly, open_ended = fields
+    name, notes, account_id, amount, due, frequency, monthly, open_ended, funding_as_cost = fields
     db, now, old = get_db(), _now(), None
     try:
         db.execute('BEGIN IMMEDIATE')
@@ -222,7 +224,7 @@ def save(data, reserve_id=None):
                         UNION ALL SELECT 1 FROM budget_account_transfers WHERE reserve_id=? LIMIT 1''',(reserve_id,reserve_id)).fetchone():
                         raise ValidationError('Pula ma już odłożenia lub rozliczenia. Zachowaj miesiąc rozpoczęcia; na nowy okres utwórz osobną rezerwę.')
                 monthly_start=requested_start
-        db.execute('UPDATE budget_reserves SET category_id=?,monthly_amount_cents=?,monthly_start_month=?,open_ended=? WHERE id=?',(category_id,monthly,monthly_start,int(open_ended),reserve_id))
+        db.execute('UPDATE budget_reserves SET category_id=?,monthly_amount_cents=?,monthly_start_month=?,open_ended=?,funding_counts_as_cost=? WHERE id=?',(category_id,monthly,monthly_start,int(open_ended),int(funding_as_cost),reserve_id))
         db.commit()
         return dict(id=reserve_id)
     except Exception:
@@ -277,7 +279,7 @@ def workspace():
             monthly_amount=row['monthly_amount_cents']/100 if row['monthly_amount_cents'] is not None else None,
             monthly_start_month=(row['monthly_start_month'] or row['start_date'][:7]) if row['monthly_amount_cents'] is not None else None,
             monthly_started=today.strftime('%Y-%m')>=(row['monthly_start_month'] or row['start_date'][:7]),
-            open_ended=bool(row['open_ended']),
+            open_ended=bool(row['open_ended']),funding_counts_as_cost=bool(row['funding_counts_as_cost']),
             target_amount=row['target_cents']/100,saved=saved/100,due_date=row['due_date'],start_date=row['start_date'],
             frequency=row['frequency'],cycle=row['cycle'],version=row['version'],status=status,funded_this_month=funded)
         item.update(plan(row['target_cents'],saved,row['start_date'],row['due_date'],today,funded))

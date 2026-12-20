@@ -96,6 +96,7 @@ export function ReserveEditor({editor,data,onCancel:close,onSaved}:{editor:Edito
   const [accountId,setAccountId]=useState(String(initialAccount ?? data.accounts[0]?.id ?? ''));
   const [monthly,setMonthly]=useState(item?.monthly_amount!=null);
   const [openEnded,setOpenEnded]=useState(item?.open_ended??false);
+  const [fundingAsCost,setFundingAsCost]=useState(item?.funding_counts_as_cost??false);
   const [monthlyStart,setMonthlyStart]=useState(item?.monthly_start_month??(item?.monthly_amount!=null?item.start_date.slice(0,7):data.as_of.slice(0,7)));
   const startLocked=item?.monthly_amount!=null&&(!!item.movements.length||!!item.transfers?.length);
   const [amount,setAmount]=useState(String(isPlan?item?.monthly_amount??item?.target_amount ?? '':editor.kind==='RELEASE'?item!.locations?.find(l=>l.account_id===initialAccount)?.amount ?? item!.saved:editor.kind==='SPEND'?item!.monthly_amount??item!.target_amount:item!.monthly_required || item!.remaining || ''));
@@ -143,7 +144,7 @@ export function ReserveEditor({editor,data,onCancel:close,onSaved}:{editor:Edito
     event.preventDefault();setBusy(true);setError('');
     try {
       if(isPlan) {
-        const plan:ReservePlan={name,notes,category_id:categoryId?Number(categoryId):null,account_id:Number(accountId),target_amount:Number(amount),due_date:day,frequency,monthly_amount:monthly?Number(amount):null,open_ended:openEnded,...(monthly?{monthly_start_month:monthlyStart}:{})};
+        const plan:ReservePlan={name,notes,category_id:categoryId?Number(categoryId):null,account_id:Number(accountId),target_amount:Number(amount),due_date:day,frequency,monthly_amount:monthly?Number(amount):null,open_ended:openEnded,funding_counts_as_cost:fundingAsCost,...(monthly?{monthly_start_month:monthlyStart}:{})};
         if(item) await reservesApi.update(item.id,plan,item.version); else await reservesApi.create(plan,requestId);
         onSaved(item?'Plan rezerwy zaktualizowany.':'Rezerwa utworzona. Możesz odłożyć na nią środki.');
       } else {
@@ -172,6 +173,8 @@ export function ReserveEditor({editor,data,onCancel:close,onSaved}:{editor:Edito
       {isPlan && item && <p className="br-form-help">Zmiana konta dotyczy nowych odłożeń. Już odłożone pieniądze zostają na swoich kontach.</p>}
       <div className="budget-form-grid"><label>{isPlan?monthly?'Domyślna kwota miesięczna w PLN':'Przewidywany koszt w PLN':editor.kind==='SPEND'?'Zapłacona kwota w PLN':'Kwota w PLN'}<input ref={isPlan?undefined:firstField} type="number" min={isPlan&&monthly?'0':'0.01'} step="0.01" max="999999999.99" required value={amount} onChange={e => {setAmount(e.target.value);clearPayments();}}/></label>{(!isPlan||!monthly)&&<label>{isPlan?'Termin wydatku':'Data operacji'}<input type="date" min={isPlan?item?.start_date ?? today():item?.start_date} max={isPlan?'2100-12-31':today()} required value={day} onChange={e => {setDay(e.target.value);clearPayments();}}/></label>}</div>
       {isPlan&&<label>Kategoria przyszłej płatności<select required={monthly&&!openEnded} value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">{monthly&&!openEnded?'Wybierz osobną kategorię, np. Prąd':'Wybiorę przy płatności'}</option>{data.categories.map(c=><option key={c.id} value={c.id}>{c.selection_label??c.name}</option>)}</select></label>}
+      {isPlan&&<label className="br-checkbox"><input type="checkbox" checked={fundingAsCost} onChange={e=>setFundingAsCost(e.target.checked)}/> Licz wpłatę na rezerwę jako koszt miesiąca wpłaty</label>}
+      {isPlan&&fundingAsCost&&<p className="br-form-help">Odłożona kwota od razu obciąża plan miesiąca jako wydana. Późniejsza płatność z tej rezerwy nie będzie kosztem miesiąca płatności, bo była zaplanowana z góry.</p>}
       {isPlan && !monthly&&<label>Powtarzalność<select value={frequency} onChange={e => setFrequency(e.target.value as 'ONCE'|'YEARLY')}><option value="YEARLY">Co roku — np. ubezpieczenie</option><option value="ONCE">Jednorazowo — np. remont lub zakup</option></select></label>}
       {!isPlan && editor.kind==='SPEND' && <>
         <label>Płatność w budżecie<select value={paymentMode} onChange={e=>{setPaymentMode(e.target.value as 'NEW'|'EXISTING');clearPayments();}}><option value="NEW">Nie ma jeszcze wpisu — zapisz nowy wydatek</option><option value="EXISTING">Jest już wydatek, np. z wyciągu bankowego — powiąż go</option></select></label>

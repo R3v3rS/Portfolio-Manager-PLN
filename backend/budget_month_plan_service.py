@@ -8,6 +8,7 @@ def rows(db, month, categories, bills, loans, reserves, totals):
     ordinary=[r for r in reserves if r.get('monthly_amount') is None or r.get('open_ended')]
     media_ids={r['category_id'] for r in media}
     media_bill_ids={b['id'] for b in bills if b['reserve_id'] in {r['reserve_id'] for r in media}}
+    bill_reserve_ids={b.get('reserve_id') for b in bills if b.get('reserve_id') is not None}
     roots={c['id']:c['parent_id'] or c['id'] for c in categories}
     for entry in db.execute('''SELECT e.*,r.purchase_entry_id FROM budget_entries_v2 e
         LEFT JOIN budget_purchase_refunds r ON r.entry_id=e.id WHERE substr(e.date,1,7)=?''', (month,)):
@@ -31,16 +32,26 @@ def rows(db, month, categories, bills, loans, reserves, totals):
     from budget_commitments_service import pending_by_root
     outstanding=pending_by_root(db,month,categories,loans,include_monthly=False)
     media_left=defaultdict(int)
+    goal_planned=defaultdict(int)
     for r in media:media_left[roots[r['category_id']]]+=round(r['remaining']*100)
-    daily_remaining=sum(max(0,round(c['remaining']*100)-outstanding.get(c['id'],0)-media_left[c['id']]) for c in categories if not c['parent_id'])/100
+    for r in ordinary:
+        if r.get('category_id') is not None and r['reserve_id'] not in bill_reserve_ids:
+            goal_planned[roots[r['category_id']]]+=round(r['planned']*100)
+    daily_plan=max(0,daily_plan-sum(goal_planned.values())/100)
+    daily_remaining=sum(max(0,round(c['remaining']*100)-outstanding.get(c['id'],0)-media_left[c['id']]-goal_planned[c['id']]) for c in categories if not c['parent_id'])/100
     def row(kind, name, planned, performed, left):
         return dict(kind=kind,name=name,planned=round(planned,2),done=round(performed,2),remaining=round(left,2))
+    # Reserves flagged funding_counts_as_cost: the deposit itself is the
+    # month's cost (shown with ordinary spending); paying from the reserve
+    # later is settled below and does not burden that month again.
+    funding_as_cost=sum(round(r['funded']*100) for r in ordinary if r.get('funding_counts_as_cost'))
+    daily_plan=round(daily_plan+sum(r['planned'] for r in ordinary if r.get('funding_counts_as_cost')),2)
     result = [
         row('INCOME','Wpływy',totals['income']+totals['expected_income'],totals['income'],totals['expected_income']),
-        row('DAILY','Codzienne wydatki',daily_plan,done['DAILY']/100,daily_remaining),
+        row('DAILY','Codzienne wydatki',daily_plan,(done['DAILY']+funding_as_cost)/100,daily_remaining),
         row('BILLS','Rachunki poza pulami mediów',sum(b['amount'] for b in bills if b['id'] not in media_bill_ids),done['BILLS']/100,sum(b['amount'] for b in bills if b['status']!='PAID' and b['id'] not in media_bill_ids)),
         row('LOANS','Raty i nadpłaty kredytów',sum(l['amount'] for l in loans),done['LOANS']/100,sum(l['amount'] for l in loans if not l['paid'])),
-        row('RESERVES','Odłożenia na rezerwy',sum(r['planned'] for r in ordinary),sum(r['funded'] for r in ordinary),sum(r['remaining'] for r in ordinary)),
+        row('RESERVES','Odłożenia na rezerwy',sum(r['planned'] for r in ordinary),sum(r['funded'] for r in ordinary)-funding_as_cost/100,sum(r['remaining'] for r in ordinary)),
     ]
     if media:
         result.append(row('MEDIA','Media — płatności i odłożenia',sum(r['planned'] for r in media),done['MEDIA']/100,sum(r['remaining'] for r in media)))

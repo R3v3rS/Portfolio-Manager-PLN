@@ -20,6 +20,11 @@ def category_details(db, month, categories, bills, loans, reserves):
         daily[row['category_id']] += row['amount_cents'] * (-1 if row['purchase_entry_id'] else 1)
     pending = defaultdict(int)
     media_left = defaultdict(int)
+    goal_planned = defaultdict(int)
+    goal_funded = defaultdict(int)
+    goal_left = defaultdict(int)
+    bill_reserve_ids = {bill.get('reserve_id') for bill in bills if bill.get('reserve_id') is not None}
+    goal_cost = defaultdict(int)
     for bill in bills:
         if bill['status'] != 'PAID' and bill['reserve_id'] not in {
                 r['reserve_id'] for r in reserves if r['category_id'] in media_ids}:
@@ -30,17 +35,29 @@ def category_details(db, month, categories, bills, loans, reserves):
     for reserve in reserves:
         if reserve['category_id'] in media_ids:
             media_left[reserve['category_id']] += round(reserve['remaining'] * 100)
+        elif (reserve.get('category_id') is not None and reserve['reserve_id'] not in bill_reserve_ids
+              and (reserve.get('monthly_amount') is None or reserve.get('open_ended'))):
+            goal_planned[reserve['category_id']] += round(reserve['planned'] * 100)
+            goal_funded[reserve['category_id']] += round(reserve['funded'] * 100)
+            goal_left[reserve['category_id']] += round(reserve['remaining'] * 100)
+            if reserve.get('funding_counts_as_cost'):
+                goal_cost[reserve['category_id']] += round(reserve['funded'] * 100)
     result = {}
     for category in categories:
         ids = [category['id'], *[c['id'] for c in categories if c['parent_id'] == category['id']]]
         planned = max(0, round((category['planned'] - category['planned_bills']) * 100))
-        spent = sum(daily[i] for i in ids)
+        spent = sum(daily[i] + goal_cost[i] for i in ids)
+        linked_plan = sum(goal_planned[i] for i in ids)
+        linked_funded = sum(goal_funded[i] for i in ids)
+        linked_left = sum(goal_left[i] for i in ids)
         left = max(0, round(category['remaining'] * 100)
-                   - sum(pending[i] + media_left[i] for i in ids))
+                   - sum(pending[i] + media_left[i] for i in ids) - linked_plan)
         result[category['id']] = dict(
-            ordinary_planned=planned/100, ordinary_spent=spent/100, ordinary_remaining=left/100,
+            ordinary_planned=max(0, planned-linked_plan)/100, ordinary_spent=spent/100, ordinary_remaining=left/100,
             payments_planned=category['planned_bills'], payments_pending=sum(pending[i] for i in ids)/100,
             media_remaining=sum(media_left[i] for i in ids)/100,
+            goal_reserve_planned=linked_plan/100, goal_reserve_funded=linked_funded/100,
+            goal_reserve_remaining=linked_left/100,
             ordinary_over=max(0, spent-planned)/100,
         )
     return result

@@ -33,3 +33,16 @@ def category_adjustments(db, month, end, pln_only=False):
         JOIN budget_accounts a ON a.id=m.account_id
         WHERE r.monthly_amount_cents IS NOT NULL AND r.open_ended=0 AND substr(m.date,1,7)>=COALESCE(r.monthly_start_month,substr(r.start_date,1,7)) AND m.date BETWEEN ? AND ?'''+currency+
         ' GROUP BY r.category_id', (month+'-01', end)))
+
+
+def goal_cost_adjustments(db, month, end, pln_only=False):
+    # Goal reserves whose deposit counts as a monthly cost behave like media
+    # pools: the deposit is the month's cost and the later payment cancels the
+    # same earmark, so only an uncovered part burdens its month.
+    currency = " AND UPPER(COALESCE(a.currency,'PLN'))='PLN'" if pln_only else ''
+    return dict(db.execute('''SELECT r.category_id,SUM(m.budget_cost_cents)
+        FROM budget_reserve_movements m JOIN budget_reserves r ON r.id=m.reserve_id
+        JOIN budget_accounts a ON a.id=m.account_id
+        WHERE r.funding_counts_as_cost=1 AND r.category_id IS NOT NULL
+        AND (r.monthly_amount_cents IS NULL OR r.open_ended=1) AND m.date BETWEEN ? AND ?'''+currency+
+        ' GROUP BY r.category_id', (month+'-01', end)))

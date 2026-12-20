@@ -4,6 +4,7 @@ export type ReserveMovementKind = 'ADD' | 'RELEASE' | 'SPEND';
 export interface ReservePlan {
   monthly_start_month?:string|null;
   open_ended?:boolean;
+  funding_counts_as_cost?:boolean;
   monthly_amount?:number|null;
   category_id?:number|null;
   name: string; notes: string; account_id: number; target_amount: number;

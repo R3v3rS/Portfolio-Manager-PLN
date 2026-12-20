@@ -83,21 +83,45 @@ def monthly_budget_totals(db, month):
     from budget_bill_schedule import due_in_month,amount_cents
     from budget_bill_funding import occurrence
     covered={}
+    bill_reserve_ids=set()
     for bill in db.execute('SELECT * FROM budget_bills_v2 WHERE active=1 AND reserve_id IS NOT NULL'):
         if due_in_month(bill,month):
+            bill_reserve_ids.add(bill['reserve_id'])
             value=occurrence(db,bill,month)
             reserve=db.execute('SELECT open_ended FROM budget_reserves WHERE id=?',(bill['reserve_id'],)).fetchone()
             if not value['paid'] and reserve and not reserve['open_ended']:
                 covered[bill['reserve_id']]=value['unfunded_cents']
     # A bill due this month already includes its unfunded portion in the category
     # plan. A monthly reserve contribution earmarking that portion is the same cost.
-    reserve_extra=round(sum(max(0,round(r['remaining']*100)-covered.get(r['reserve_id'],0)) for r in monthly_reserves if r.get('monthly_amount') is None or r.get('open_ended'))/100,2)
     categories=category_workspace(db,month)
     from budget_loan_plan_service import items as loan_items
     loans,loan_warnings=loan_items(db,month)
     from budget_commitments_service import pending_by_root
     outstanding=pending_by_root(db,month,categories,loans)
-    remaining=round(sum(max(0,round(c['remaining']*100),outstanding.get(c['id'],0)) for c in categories if c['parent_id'] is None)/100+outstanding.get(None,0)/100,2)
+    reserve_remaining_by_root={c['id']:0 for c in categories if c['parent_id'] is None}
+    reserve_funded_by_root={c['id']:0 for c in categories if c['parent_id'] is None}
+    category_to_root={c['id']:(c['parent_id'] or c['id']) for c in categories}
+    reserve_extra_cents=0
+    for reserve in monthly_reserves:
+        if reserve.get('monthly_amount') is not None and not reserve.get('open_ended'):
+            continue
+        # A reserve assigned to a bill is already represented by the bill's
+        # funded/unfunded category coverage; do not apply the goal allocation too.
+        if reserve['reserve_id'] in bill_reserve_ids:
+            continue
+        remaining_cents=max(0,round(reserve['remaining']*100)-covered.get(reserve['reserve_id'],0))
+        funded_cents=max(0,round(reserve.get('funded',0)*100))
+        root_id=category_to_root.get(reserve.get('category_id')) if reserve.get('category_id') is not None else None
+        if root_id in reserve_remaining_by_root:
+            reserve_remaining_by_root[root_id]+=remaining_cents
+            # A flagged deposit already counts in its category's spent, so it
+            # must not be removed from the remaining plan a second time.
+            if not reserve.get('funding_counts_as_cost'):
+                reserve_funded_by_root[root_id]+=funded_cents
+        else:
+            reserve_extra_cents+=remaining_cents
+    remaining=round(sum(max(0,round(c['remaining']*100)-reserve_funded_by_root[c['id']],outstanding.get(c['id'],0),reserve_remaining_by_root[c['id']]) for c in categories if c['parent_id'] is None)/100+outstanding.get(None,0)/100,2)
+    reserve_extra=round(reserve_extra_cents/100,2)
     planned=round(planned+sum(l['amount'] for l in loans if l['category_id'] is None),2)
     month_cost,month_invested=month_income_cost(db,month,spent)
     income_total=round(income+expected_income,2)
