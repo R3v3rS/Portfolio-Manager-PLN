@@ -24,7 +24,7 @@ class BudgetPlanningTest(unittest.TestCase):
     def setUp(self):
         forecast_fixtures.CashForecastTest.setUp(self)
         self.app.register_blueprint(planning_bp,url_prefix='/api/budget/planning')
-        for module in ('budget_planning_service','budget_bills_service','routes_budget_workspace'):
+        for module in ('budget_planning_service','budget_bills_service','routes_budget_workspace','budget_default_plan_service'):
             patcher=patch(module+'.date',fixtures.FrozenDate);patcher.start();self.addCleanup(patcher.stop)
         self.planning='/api/budget/planning'
 

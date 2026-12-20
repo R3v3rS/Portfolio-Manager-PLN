@@ -105,13 +105,15 @@ def monthly_budget_totals(db, month):
     for reserve in monthly_reserves:
         if reserve.get('monthly_amount') is not None and not reserve.get('open_ended'):
             continue
-        # A reserve assigned to a bill is already represented by the bill's
-        # funded/unfunded category coverage; do not apply the goal allocation too.
-        if reserve['reserve_id'] in bill_reserve_ids:
-            continue
         remaining_cents=max(0,round(reserve['remaining']*100)-covered.get(reserve['reserve_id'],0))
         funded_cents=max(0,round(reserve.get('funded',0)*100))
         root_id=category_to_root.get(reserve.get('category_id')) if reserve.get('category_id') is not None else None
+        # A bill-linked reserve with a category is already represented by the
+        # bill's funded/unfunded category coverage, so its goal allocation must
+        # not be applied a second time. A reserve without a category has no such
+        # coverage, so its remaining plan is still unplanned money (extra).
+        if root_id is not None and reserve['reserve_id'] in bill_reserve_ids:
+            continue
         if root_id in reserve_remaining_by_root:
             reserve_remaining_by_root[root_id]+=remaining_cents
             # A flagged deposit already counts in its category's spent, so it

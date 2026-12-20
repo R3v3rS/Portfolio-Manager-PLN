@@ -1,6 +1,7 @@
 """Receipts, surplus decisions, unchanged cash and all-or-nothing bulk funding."""
 import json
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 from database import get_db
@@ -131,8 +132,9 @@ class ReserveOperationsTest(unittest.TestCase):
     def test_proposal_respects_priority_and_available_cash_on_each_account(self):
         from budget_planning_service import save_reserve_plan
         a=self.create(name='Mniej ważna');b=self.create(name='Pilna')
-        for r,priority in ((a,3),(b,1)):
-            save_reserve_plan(r,dict(month='2026-10',amount=100,priority=priority,version=0))
+        with patch('budget_planning_service.date', FrozenDate):
+            for r,priority in ((a,3),(b,1)):
+                save_reserve_plan(r,dict(month='2026-10',amount=100,priority=priority,version=0))
         db=get_db();db.execute('UPDATE budget_accounts SET balance=150');db.commit()
         plan=self.result(self.client.get(self.base+'/funding-plan'))
         self.assertEqual([(r['reserve_id'],r['proposed']) for r in plan['rows']],[(b,100),(a,50)])
