@@ -13,7 +13,8 @@ export default function BudgetCategoryPayments({ category, data, reload }: { cat
   const bills = data.bills.filter(bill => ids.includes(bill.category_id));
   const loans = data.planning?.loans?.filter(loan => loan.category_id !== null && ids.includes(loan.category_id)) ?? [];
   const media = data.planning?.reserve_plans.filter(reserve => reserve.monthly_amount != null && !reserve.open_ended && reserve.category_id != null && ids.includes(reserve.category_id)) ?? [];
-  const goalReserves = data.planning?.reserve_plans.filter(reserve => (reserve.monthly_amount == null || reserve.open_ended) && reserve.category_id != null && ids.includes(reserve.category_id)) ?? [];
+  const billReserveIds = new Set(data.bills.map(bill => bill.reserve_id).filter((id): id is number => id != null));
+  const goalReserves = data.planning?.reserve_plans.filter(reserve => (reserve.monthly_amount == null || reserve.open_ended) && reserve.category_id != null && ids.includes(reserve.category_id) && !billReserveIds.has(reserve.reserve_id)) ?? [];
   const [editing, setEditing] = useState<BudgetBill | null | undefined>(), [paying, setPaying] = useState<BudgetBill | null>(null);
   const [showPaid, setShowPaid] = useState(false);
   const pending = bills.some(bill=>bill.status!=='PAID') || loans.some(loan=>!loan.paid);

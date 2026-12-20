@@ -23,6 +23,7 @@ def category_details(db, month, categories, bills, loans, reserves):
     goal_planned = defaultdict(int)
     goal_funded = defaultdict(int)
     goal_left = defaultdict(int)
+    bill_reserve_ids = {bill.get('reserve_id') for bill in bills if bill.get('reserve_id') is not None}
     for bill in bills:
         if bill['status'] != 'PAID' and bill['reserve_id'] not in {
                 r['reserve_id'] for r in reserves if r['category_id'] in media_ids}:
@@ -33,7 +34,8 @@ def category_details(db, month, categories, bills, loans, reserves):
     for reserve in reserves:
         if reserve['category_id'] in media_ids:
             media_left[reserve['category_id']] += round(reserve['remaining'] * 100)
-        elif reserve.get('category_id') is not None and (reserve.get('monthly_amount') is None or reserve.get('open_ended')):
+        elif (reserve.get('category_id') is not None and reserve['reserve_id'] not in bill_reserve_ids
+              and (reserve.get('monthly_amount') is None or reserve.get('open_ended'))):
             goal_planned[reserve['category_id']] += round(reserve['planned'] * 100)
             goal_funded[reserve['category_id']] += round(reserve['funded'] * 100)
             goal_left[reserve['category_id']] += round(reserve['remaining'] * 100)

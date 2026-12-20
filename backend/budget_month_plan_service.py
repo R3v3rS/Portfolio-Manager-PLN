@@ -8,6 +8,7 @@ def rows(db, month, categories, bills, loans, reserves, totals):
     ordinary=[r for r in reserves if r.get('monthly_amount') is None or r.get('open_ended')]
     media_ids={r['category_id'] for r in media}
     media_bill_ids={b['id'] for b in bills if b['reserve_id'] in {r['reserve_id'] for r in media}}
+    bill_reserve_ids={b.get('reserve_id') for b in bills if b.get('reserve_id') is not None}
     roots={c['id']:c['parent_id'] or c['id'] for c in categories}
     for entry in db.execute('''SELECT e.*,r.purchase_entry_id FROM budget_entries_v2 e
         LEFT JOIN budget_purchase_refunds r ON r.entry_id=e.id WHERE substr(e.date,1,7)=?''', (month,)):
@@ -34,7 +35,7 @@ def rows(db, month, categories, bills, loans, reserves, totals):
     goal_planned=defaultdict(int)
     for r in media:media_left[roots[r['category_id']]]+=round(r['remaining']*100)
     for r in ordinary:
-        if r.get('category_id') is not None:
+        if r.get('category_id') is not None and r['reserve_id'] not in bill_reserve_ids:
             goal_planned[roots[r['category_id']]]+=round(r['planned']*100)
     daily_plan=max(0,daily_plan-sum(goal_planned.values())/100)
     daily_remaining=sum(max(0,round(c['remaining']*100)-outstanding.get(c['id'],0)-media_left[c['id']]-goal_planned[c['id']]) for c in categories if not c['parent_id'])/100

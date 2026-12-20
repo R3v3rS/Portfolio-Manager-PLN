@@ -83,8 +83,10 @@ def monthly_budget_totals(db, month):
     from budget_bill_schedule import due_in_month,amount_cents
     from budget_bill_funding import occurrence
     covered={}
+    bill_reserve_ids=set()
     for bill in db.execute('SELECT * FROM budget_bills_v2 WHERE active=1 AND reserve_id IS NOT NULL'):
         if due_in_month(bill,month):
+            bill_reserve_ids.add(bill['reserve_id'])
             value=occurrence(db,bill,month)
             reserve=db.execute('SELECT open_ended FROM budget_reserves WHERE id=?',(bill['reserve_id'],)).fetchone()
             if not value['paid'] and reserve and not reserve['open_ended']:
@@ -102,6 +104,10 @@ def monthly_budget_totals(db, month):
     reserve_extra_cents=0
     for reserve in monthly_reserves:
         if reserve.get('monthly_amount') is not None and not reserve.get('open_ended'):
+            continue
+        # A reserve assigned to a bill is already represented by the bill's
+        # funded/unfunded category coverage; do not apply the goal allocation too.
+        if reserve['reserve_id'] in bill_reserve_ids:
             continue
         remaining_cents=max(0,round(reserve['remaining']*100)-covered.get(reserve['reserve_id'],0))
         funded_cents=max(0,round(reserve.get('funded',0)*100))
