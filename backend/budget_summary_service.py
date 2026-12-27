@@ -47,7 +47,7 @@ def month_income_cost(db,month,spent):
         WHERE substr(m.date,1,7)=? GROUP BY m.reserve_id''',(month,)).fetchall()
     newly_allocated=sum(max(0,r['contributed']-r['released']) for r in rows)/100
     settled=sum(r['settled'] for r in rows)/100
-    invested=db.execute("SELECT COALESCE(SUM(amount_cents),0)/100.0 FROM budget_investment_transfers WHERE direction='OUT' AND substr(date,1,7)=?",(month,)).fetchone()[0]
+    invested=db.execute("SELECT COALESCE(SUM(amount_cents),0)/100.0 FROM budget_investment_transfers WHERE direction='OUT' AND COALESCE(counts_as_month_cost,1)=1 AND substr(date,1,7)=?",(month,)).fetchone()[0]
     return round(spent+newly_allocated-settled+invested,2),round(invested,2)
 
 

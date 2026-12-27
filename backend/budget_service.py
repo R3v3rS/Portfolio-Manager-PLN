@@ -223,10 +223,11 @@ class BudgetService:
     @staticmethod
     def transfer_to_investment(budget_account_id, portfolio_id, amount, envelope_id=None,
                                description="Transfer do inwestycji", date=None,
-                               sub_portfolio_id=None, request_id=None):
+                               sub_portfolio_id=None, request_id=None, counts_as_month_cost=True):
         from budget_transfer_service import transfer_investment_cash
         return transfer_investment_cash(budget_account_id, portfolio_id, amount, 'OUT',
-                                        description, date, envelope_id, sub_portfolio_id, request_id)
+                                        description, date, envelope_id, sub_portfolio_id, request_id,
+                                        counts_as_month_cost=counts_as_month_cost)
 
     @staticmethod
     def withdraw_from_investment(portfolio_id, budget_account_id, amount,

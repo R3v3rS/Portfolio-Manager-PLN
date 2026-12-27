@@ -238,6 +238,37 @@ def transfer(data):
             db.rollback()
 
 
+def transfer_to_portfolio(data):
+    """Move cash from a budget account into a savings or investment portfolio."""
+    account_id = positive_id(data.get('account_id'),'konto źródłowe')
+    portfolio_id = positive_id(data.get('portfolio_id'),'portfel')
+    amount = cents(data.get('amount'))
+    counts_as_month_cost = data.get('counts_as_month_cost', True)
+    if type(counts_as_month_cost) is not bool:
+        raise ValidationError('Wybierz sposób rozliczenia wpłaty.')
+    day = _date(data.get('date'),'Data przelewu')
+    if day>date.today().isoformat():
+        raise ValidationError('Zapisz przelew po jego wykonaniu.')
+    notes = _notes(data)
+    token, db = _request_id(data), get_db()
+    try:
+        db.execute('BEGIN IMMEDIATE')
+        account = _account(db,account_id)
+        require_cash(account)
+        if not (token and db.execute('SELECT 1 FROM budget_investment_transfers WHERE request_id=?',(token,)).fetchone()):
+            _expected(data,'source_balance',account['balance'])
+        from budget_transfer_service import transfer_investment_cash
+        transfer_id = transfer_investment_cash(account_id,portfolio_id,Decimal(amount)/100,'OUT',
+            notes or None,day,None,None,token,counts_as_month_cost=counts_as_month_cost,commit=False)
+        db.commit()
+        return dict(id=transfer_id)
+    except Exception:
+        db.rollback(); raise
+    finally:
+        if db.in_transaction:
+            db.rollback()
+
+
 def reconcile(account_id,data):
     notes = _notes(data)
     token, fingerprint, db, now = _request_id(data), _fingerprint(dict(data,account_id=account_id)), get_db(), _now()
@@ -305,5 +336,7 @@ def workspace():
     history.sort(key=lambda r:(r['date'],r['created_at'],r['id']),reverse=True)
     reserves = [dict(id=r['id'],name=r['name'],version=r['version'],locations=locations(db,r['id']))
         for r in db.execute('SELECT id,name,version FROM budget_reserves WHERE is_archived=0 AND completed_at IS NULL ORDER BY name')]
-    return dict(as_of=date.today().isoformat(),accounts=accounts,reserves=reserves,history=history[:100],warnings=warnings,
+    portfolios = [dict(id=r['id'],name=r['name'],account_type=r['account_type'],parent_portfolio_id=r['parent_portfolio_id'])
+        for r in db.execute("SELECT id,name,account_type,parent_portfolio_id FROM portfolios WHERE is_archived=0 AND UPPER(COALESCE(account_type,'STANDARD'))!='PPK' ORDER BY name")]
+    return dict(as_of=date.today().isoformat(),accounts=accounts,reserves=reserves,portfolios=portfolios,history=history[:100],warnings=warnings,
         totals={**{key:round(sum(a[key] for a in accounts),2) for key in ('balance','reserved','available')}, **account_totals(db)})

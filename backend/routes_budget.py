@@ -63,6 +63,13 @@ def optional_body_positive_int(data: dict, field: str) -> int | None:
     return require_positive_int(data, field)
 
 
+def optional_body_bool(data: dict, field: str, default: bool) -> bool:
+    value = data.get(field, default)
+    if type(value) is not bool:
+        raise ValidationError(f'Pole {field} musi być wartością logiczną.')
+    return value
+
+
 @budget_bp.route('/reset', methods=['POST'])
 def reset_budget():
     reset_budget_data()
@@ -167,6 +174,7 @@ def transfer_to_portfolio():
             amount=require_number(data, 'amount', positive=True),
             envelope_id=optional_body_positive_int(data, 'envelope_id'),
             description=optional_string(data, 'description') or 'Transfer to Investments',
+            counts_as_month_cost=optional_body_bool(data, 'counts_as_month_cost', True),
             date=optional_string(data, 'date'),
             sub_portfolio_id=optional_body_positive_int(data, 'sub_portfolio_id'),
             request_id=optional_string(data, 'request_id'),

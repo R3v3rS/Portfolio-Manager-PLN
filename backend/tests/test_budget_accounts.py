@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from flask import Flask
 from database import get_db, init_db, reset_budget_data
-from budget_summary_service import monthly_budget_totals
+from budget_summary_service import monthly_budget_totals, month_income_cost
 import budget_reserves_service as reserves
 import budget_accounts_service as accounts
 from routes_budget_accounts import accounts_bp
@@ -22,6 +22,7 @@ class BudgetAccountsTest(unittest.TestCase):
         fixtures.BudgetReservesTest.setUp(self)
         self.app.register_blueprint(accounts_bp,url_prefix='/api/budget/accounts')
         self.other=get_db().execute("INSERT INTO budget_accounts (name,balance,currency) VALUES ('Oszczędnościowe',2000,'PLN')").lastrowid
+        self.portfolio=get_db().execute("INSERT INTO portfolios (name,account_type) VALUES ('Poduszka','SAVINGS')").lastrowid
         get_db().commit()
         patcher=patch('budget_accounts_service.date',fixtures.FrozenDate);patcher.start();self.addCleanup(patcher.stop)
 
@@ -42,6 +43,14 @@ class BudgetAccountsTest(unittest.TestCase):
 
     def balances(self):
         return [r[0] for r in get_db().execute('SELECT balance FROM budget_accounts ORDER BY id')]
+
+    def portfolio_transfer(self,amount=300,counts_as_month_cost=True,**extra):
+        db=get_db()
+        data=dict(account_id=self.account,portfolio_id=self.portfolio,amount=amount,date=fixtures.FrozenDate.today().isoformat(),
+            notes='Na oszczędności',counts_as_month_cost=counts_as_month_cost,request_id=str(uuid4()),
+            source_balance=db.execute('SELECT balance FROM budget_accounts WHERE id=?',(self.account,)).fetchone()[0])
+        data.update(extra)
+        return self.client.post('/api/budget/accounts/transfers/to-portfolio',json=data)
 
     def test_internal_transfer_preserves_total_and_is_not_income_or_expense(self):
         self.result(self.transfer(500),201)
@@ -199,6 +208,34 @@ class BudgetAccountsTest(unittest.TestCase):
         migration_app=Flask('migration');migration_app.config['DATABASE']=self.app.config['DATABASE']
         init_db(migration_app)
         self.assertEqual(self.item(goal)['locations'],[dict(account_id=self.account,account_name='Konto',amount=200)])
+
+    def test_to_portfolio_transfer_moves_cash_and_charges_the_month(self):
+        self.assertEqual(month_income_cost(get_db(),'2026-10',0),(0,0))
+        self.assertTrue(any(p['id']==self.portfolio for p in accounts.workspace()['portfolios']))
+        self.result(self.portfolio_transfer(300),201)
+        self.assertEqual(self.balances()[0],9700)
+        self.assertEqual(get_db().execute('SELECT current_cash FROM portfolios WHERE id=?',(self.portfolio,)).fetchone()[0],300)
+        self.assertEqual(month_income_cost(get_db(),'2026-10',0),(300,300))
+        row=get_db().execute('SELECT direction,amount_cents,counts_as_month_cost FROM budget_investment_transfers').fetchone()
+        self.assertEqual((row['direction'],row['amount_cents'],row['counts_as_month_cost']),('OUT',30000,1))
+
+    def test_to_portfolio_transfer_can_leave_the_month_untouched_but_still_moves_money(self):
+        self.result(self.portfolio_transfer(300,counts_as_month_cost=False),201)
+        self.assertEqual(self.balances()[0],9700)
+        self.assertEqual(get_db().execute('SELECT current_cash FROM portfolios WHERE id=?',(self.portfolio,)).fetchone()[0],300)
+        self.assertEqual(month_income_cost(get_db(),'2026-10',0),(0,0))
+        self.assertEqual(get_db().execute('SELECT counts_as_month_cost FROM budget_investment_transfers').fetchone()[0],0)
+
+    def test_to_portfolio_transfer_validates_flag_retries_and_stale_balance(self):
+        self.assertEqual(self.portfolio_transfer(300,counts_as_month_cost='yes').status_code,400)
+        self.assertEqual(self.portfolio_transfer(300,portfolio_id=0).status_code,400)
+        token=str(uuid4())
+        self.result(self.portfolio_transfer(300,request_id=token,source_balance=10000),201)
+        self.result(self.portfolio_transfer(300,request_id=token,source_balance=10000),201)
+        self.assertEqual(self.balances()[0],9700)
+        self.assertEqual(get_db().execute('SELECT COUNT(*) FROM budget_investment_transfers').fetchone()[0],1)
+        self.assertEqual(self.portfolio_transfer(10,source_balance=10000).status_code,409)
+        self.assertFalse(get_db().in_transaction)
 
 
 if __name__=='__main__':unittest.main()

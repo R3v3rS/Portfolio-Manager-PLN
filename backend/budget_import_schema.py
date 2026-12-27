@@ -18,6 +18,9 @@ def initialize(db):
             ('reserve_action', "TEXT NOT NULL DEFAULT 'MOVE' CHECK(reserve_action IN ('MOVE','FUND'))"),
         ],
         'budget_reserve_movements': [('budget_cost_cents', 'INTEGER NOT NULL DEFAULT 0')],
+        'budget_investment_transfers': [
+            ('counts_as_month_cost', 'INTEGER NOT NULL DEFAULT 1 CHECK(counts_as_month_cost IN (0,1))'),
+        ],
         'budget_account_reconciliations': [
             ('record_type', "TEXT NOT NULL DEFAULT 'RECONCILIATION' CHECK(record_type IN ('RECONCILIATION','OPENING'))"),
             ('opening_balance_cents', 'INTEGER'),

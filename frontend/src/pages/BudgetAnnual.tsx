@@ -142,7 +142,7 @@ function AnnualEditor({ editor, data, year, onCancel: close, onSaved }: {
       <div className="budget-form-grid">
         <label>{isPlan ? 'Przewidywany koszt w PLN' : 'Zapłacona kwota w PLN'}<input ref={isPlan ? undefined : firstField} type="number" min="0.01" step="0.01" max="999999999.99" required value={amount} onChange={e => setAmount(e.target.value)}/></label>
         {isPlan ? <label>Rok<input type="number" min="2000" max="2100" required value={planYear} onChange={e => setPlanYear(e.target.value)}/></label>
-          : <label>Data płatności<input type="date" min={item?.year ? `${item.year}-01-01` : undefined} max={today()} required value={day} onChange={e => setDay(e.target.value)}/></label>}
+          : <label>Data płatności<input type="date" max={today()} required value={day} onChange={e => setDay(e.target.value)}/></label>}
       </div>
       <label>{isPlan ? 'Konto, z którego opłacisz' : 'Konto płatności'}<select required value={accountId} onChange={e => setAccountId(e.target.value)}>{data.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
       <label>Kategoria<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">{isPlan ? 'Wybierę przy płatności' : 'Nieprzypisane'}</option>{data.categories.map(c => <option key={c.id} value={c.id}>{c.selection_label ?? c.name}</option>)}</select></label>
