@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
-import { CalendarDays, CalendarRange, Camera, ChevronLeft, ChevronRight, FileUp, LayoutDashboard, List, Pencil, Plus, ReceiptText, Settings2, Target, TrendingUp, Wallet } from 'lucide-react';
+import { BarChart3, CalendarDays, CalendarRange, Camera, ChevronLeft, ChevronRight, FileUp, LayoutDashboard, List, Pencil, Plus, ReceiptText, Settings2, Target, TrendingUp, Wallet } from 'lucide-react';
 import { planningToday } from './planningHelpers';
 import './budgetClarity.css';
 import './budgetUsability.css';
@@ -37,6 +37,7 @@ export default function BudgetNavigation({ active, month: selected, onMonth, onV
     { id: 'annual', name: 'Wydatki roczne', icon: CalendarRange, href: `/budget/annual?year=${month.slice(0, 4)}` },
     { id: 'accounts', name: 'Konta', icon: Wallet, href: `/budget/accounts?month=${month}` },
     { id: 'forecast', name: 'Prognoza', icon: TrendingUp, href: `/budget/forecast?month=${month}` },
+    { id: 'analysis', name: 'Analiza', icon: BarChart3, href: `/budget/analysis?month=${month}` },
   ];
   const primary=active==='imports'?'entries':active;
   return <div className="budget-navigation">
