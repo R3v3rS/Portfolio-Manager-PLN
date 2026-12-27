@@ -19,7 +19,7 @@ it('shows actual spending separately from savings and links to the selected mont
   };
   render(<MemoryRouter><BudgetSpendingSummary data={data}/></MemoryRouter>);
   const summary = within(screen.getByRole('region', { name: 'Wydatki miesiąca' }));
-  expect(summary.getByText('Wydano w tym miesiącu do dziś')).toBeInTheDocument();
+  expect(summary.getByText('Wydatki z konta w tym miesiącu do dziś')).toBeInTheDocument();
   expect(summary.getByText(/370,91/)).toBeInTheDocument();
   expect(summary.getByText(/435,00/)).toBeInTheDocument();
   expect(summary.getByText(/805,91/)).toBeInTheDocument();

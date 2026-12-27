@@ -63,20 +63,26 @@ def category_workspace(db, month, through=None, pln_only=False):
     default_amounts={r['category_id']:r['amount_cents'] for r in db.execute(
         'SELECT category_id,amount_cents FROM budget_default_plans WHERE start_month<=? ORDER BY start_month',(month,))}
     actual_spent = dict(spent)
-    from budget_bill_funding import category_coverage
+    from budget_bill_funding import category_coverage, category_coverage_prior
     coverage, settled = category_coverage(db,month)
-    for category_id,amount in settled.items():
-        spent[category_id]=spent.get(category_id,0)-amount
-    from budget_media_service import category_targets, category_adjustments, goal_cost_adjustments
+    coverage_prior = category_coverage_prior(db,month)
+    from budget_media_service import category_targets
     media = category_targets(db,month)
     # The envelope's month override is authoritative for its dedicated category.
     # A former manual limit must not silently undo a smaller monthly correction.
     for category_id in media: manual[category_id]=0
-    for category_id,amount in category_adjustments(db,month,end,pln_only).items():
-        spent[category_id]=spent.get(category_id,0)+amount
-    # A goal reserve flagged funding_counts_as_cost treats its deposit as the
-    # month's cost in its own category, exactly like the media pools.
-    for category_id,amount in goal_cost_adjustments(db,month,end,pln_only).items():
+    # One ledger for every view: category spending is cash lines plus the
+    # reserve part of the month cost, attributed by the shared breakdown.
+    # Entries whose lines do not add up to the cash total land in the
+    # unassigned category, so root categories always sum to the month cost.
+    from budget_month_cost_service import category_cost_adjustments, month_cost_breakdown
+    breakdown = month_cost_breakdown(db, month+'-01', end, pln_only=pln_only)
+    unattributed = breakdown['cash_spent_cents'] - sum(actual_spent.values())
+    if unattributed:
+        unassigned = next((c['id'] for c in options if c['is_unassigned']), None)
+        actual_spent[unassigned] = actual_spent.get(unassigned, 0) + unattributed
+        spent[unassigned] = spent.get(unassigned, 0) + unattributed
+    for category_id,amount in category_cost_adjustments(db,month+'-01',end,pln_only).items():
         spent[category_id]=spent.get(category_id,0)+amount
     from budget_bill_schedule import category_bill_cents
     from budget_rollover_service import carries
@@ -94,7 +100,7 @@ def category_workspace(db, month, through=None, pln_only=False):
     planned = plan_amounts(options, manual, gross_bills)
     for row in options:
         ids=[row['id'],*[c['id'] for c in options if c['parent_id']==row['id']]]
-        planned[row['id']]=max(0,planned[row['id']]-sum(coverage.get(i,0) for i in ids))
+        planned[row['id']]=max(0,planned[row['id']]-sum(coverage_prior.get(i,0) for i in ids))
     carry = carries(db,month,options)
     for category_id, amount in carry.items():
         planned[category_id] += amount
@@ -116,10 +122,30 @@ def category_workspace(db, month, through=None, pln_only=False):
             'monthly_reserve_plan': sum(media.get(i,0) for i in ids)/100,
             'monthly_reserve_managed': category_id in media,
             'actual_spent': sum(actual_spent.get(i,0) for i in ids)/100,
+            'cash_spent': sum(actual_spent.get(i,0) for i in ids)/100,
+            'month_cost': used/100,
             'direct_planned_bills': bills.get(category_id, 0)/100,
             'children_plan': sum(planned[i] for i in ids[1:])/100,
             'planned': planned[category_id]/100, 'direct_spent': spent.get(category_id, 0)/100,
             'spent': used/100, 'remaining': (planned[category_id]-used)/100})
+    if spent.get(None) or actual_spent.get(None):
+        # No unassigned category in this database yet: surface the amount
+        # as its own root row instead of dropping it from the sum.
+        used = spent.get(None, 0)
+        result.append({'id': 0, 'name': 'Nieprzypisane', 'parent_id': None,
+            'icon': 'CircleHelp', 'sort_order': 9999, 'version': 1, 'description': '',
+            'daily_pace_included': False, 'daily_pace_effective': False,
+            'selection_label': 'Nieprzypisane',
+            'parent_name': None, 'path': 'Nieprzypisane', 'is_unassigned': True,
+            'has_activity': True, 'has_children': False, 'rule_count': 0,
+            'plan_source': 'NONE', 'plan_source_month': None, 'default_plan': None,
+            'manual_plan': 0, 'planned_bills': 0, 'reserve_covered': 0,
+            'reserve_settled': 0, 'carryover': 0, 'monthly_reserve_plan': 0,
+            'monthly_reserve_managed': False,
+            'actual_spent': actual_spent.get(None, 0)/100,
+            'cash_spent': actual_spent.get(None, 0)/100, 'month_cost': used/100,
+            'direct_planned_bills': 0, 'children_plan': 0, 'planned': 0,
+            'direct_spent': used/100, 'spent': used/100, 'remaining': -used/100})
     return result
 
 

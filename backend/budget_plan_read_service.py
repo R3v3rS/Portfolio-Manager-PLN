@@ -45,7 +45,10 @@ def category_details(db, month, categories, bills, loans, reserves):
     result = {}
     for category in categories:
         ids = [category['id'], *[c['id'] for c in categories if c['parent_id'] == category['id']]]
-        planned = max(0, round((category['planned'] - category['planned_bills']) * 100))
+        # planned_bills is the unfunded part; the covered part is still a
+        # planned payment, funded by this month's deposit or earlier ones.
+        payments_planned = category['planned_bills'] + category.get('reserve_covered', 0)
+        planned = max(0, round((category['planned'] - payments_planned) * 100))
         spent = sum(daily[i] + goal_cost[i] for i in ids)
         linked_plan = sum(goal_planned[i] for i in ids)
         linked_funded = sum(goal_funded[i] for i in ids)
@@ -54,7 +57,7 @@ def category_details(db, month, categories, bills, loans, reserves):
                    - sum(pending[i] + media_left[i] for i in ids) - linked_plan)
         result[category['id']] = dict(
             ordinary_planned=max(0, planned-linked_plan)/100, ordinary_spent=spent/100, ordinary_remaining=left/100,
-            payments_planned=category['planned_bills'], payments_pending=sum(pending[i] for i in ids)/100,
+            payments_planned=payments_planned, payments_pending=sum(pending[i] for i in ids)/100,
             media_remaining=sum(media_left[i] for i in ids)/100,
             goal_reserve_planned=linked_plan/100, goal_reserve_funded=linked_funded/100,
             goal_reserve_remaining=linked_left/100,

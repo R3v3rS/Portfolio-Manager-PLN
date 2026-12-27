@@ -1,7 +1,7 @@
 import { createApiClient } from './apiConfig';
 
 export interface ReportBudget {
-  budget_spent?:number; budget_net?:number; reserve_contributions?:number; reserve_released?:number; reserve_settled?:number;
+  budget_spent?:number; budget_net?:number; cash_spent?:number; month_cost?:number; reserve_contributions?:number; reserve_released?:number; reserve_settled?:number;
   income: number; expenses: number; net: number; balance_adjustments?:number; balance_checks?:number;
   transfer_to_investments: number; transfer_from_investments: number;
   entry_count: number; receipt_count: number; planned: number;

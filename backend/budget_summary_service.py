@@ -6,38 +6,50 @@ from budget_category_hierarchy_service import category_workspace
 
 
 def reserve_budget_costs(db, first, end):
-    row = db.execute('''SELECT COALESCE(SUM(budget_cost_cents),0),
-        COALESCE(SUM(CASE WHEN kind='ADD' THEN budget_cost_cents ELSE 0 END),0),
-        COALESCE(SUM(CASE WHEN kind='RELEASE' THEN -budget_cost_cents ELSE 0 END),0),
-        COALESCE(SUM(CASE WHEN kind='SPEND' THEN -budget_cost_cents ELSE 0 END),0)
-        FROM budget_reserve_movements WHERE date BETWEEN ? AND ?''', (first,end)).fetchone()
-    return dict(reserve_adjustment=row[0]/100,reserve_contributions=row[1]/100,
-                reserve_released=row[2]/100,reserve_settled=row[3]/100)
+    """Reserve part of the month cost; see budget_month_cost_service."""
+    from budget_month_cost_service import month_cost_breakdown
+    breakdown = month_cost_breakdown(db, first, end)
+    return {key: breakdown[key] for key in
+            ('reserve_adjustment', 'reserve_contributions', 'reserve_released', 'reserve_settled')}
 
 
 def period_spending(db, month, today=None):
-    """Recorded expenses through today, without future entries or own transfers."""
+    """Cash spending and month cost recorded through today.
+
+    ``spent``/``cash_spent`` is money that left the accounts;
+    ``budget_spent``/``month_cost`` is the budget headline figure from
+    the shared breakdown. Future entries and own transfers are excluded.
+    """
+    from budget_month_cost_service import month_cost_breakdown
     today = today or date.today()
     first = month + '-01'
     month_end = f"{month}-{calendar.monthrange(*map(int, month.split('-')))[1]:02d}"
     through = min(today.isoformat(), month_end)
-    flows = db.execute('''SELECT COALESCE(SUM(amount_cents),0), COUNT(*)
-        FROM budget_entries_v2 WHERE kind='EXPENSE' AND date BETWEEN ? AND ?''',
+    flows = db.execute('''SELECT COUNT(*) FROM budget_entries_v2
+        WHERE kind='EXPENSE' AND date BETWEEN ? AND ?''',
         (first, through)).fetchone()
-    allocation = reserve_budget_costs(db, first, through)
-    spent = flows[0] / 100
-    from budget_refunds_service import flows as net_flows
-    net=net_flows(db,first,through)
-    spent=net[1]/100
+    breakdown = month_cost_breakdown(db, first, through)
     return {
         'first': first, 'through': through if through >= first else None,
-        'spent': spent, 'refunds': net[2]/100, 'expense_count': flows[1], **allocation,
-        'budget_spent': round(spent + allocation['reserve_adjustment'], 2),
+        'spent': breakdown['cash_spent'], 'cash_spent': breakdown['cash_spent'],
+        'refunds': breakdown['refunds'], 'expense_count': flows[0],
+        'reserve_adjustment': breakdown['reserve_adjustment'],
+        'reserve_contributions': breakdown['reserve_contributions'],
+        'reserve_released': breakdown['reserve_released'],
+        'reserve_settled': breakdown['reserve_settled'],
+        'budget_spent': breakdown['month_cost'], 'month_cost': breakdown['month_cost'],
+        'month_cost_breakdown': breakdown,
     }
 
 
 def month_income_cost(db,month,spent):
-    """Costs financed this month; releasing old savings is not monthly income."""
+    """Costs financed from this month's income, plus investments.
+
+    Distinct from the month cost: releasing or spending savings put
+    aside in earlier months does not burden this month's income, and a
+    released surplus is not new income. The headline month cost lives
+    in budget_month_cost_service.
+    """
     rows=db.execute('''SELECT m.reserve_id,
         SUM(CASE WHEN m.kind='ADD' THEN m.budget_cost_cents ELSE 0 END) contributed,
         SUM(CASE WHEN m.kind='RELEASE' THEN -m.budget_cost_cents
@@ -71,12 +83,13 @@ def monthly_budget_totals(db, month):
         SELECT COALESCE(SUM(CASE WHEN direction = 'IN' THEN amount_cents ELSE -amount_cents END), 0)
         FROM budget_investment_transfers WHERE date > ?
     ''', (month_end,)).fetchone()[0]
-    from budget_refunds_service import flows as net_flows
-    net=net_flows(db,month+'-01',month_end)
-    income, spent = net[0]/100, net[1]/100
+    from budget_month_cost_service import month_cost_breakdown
+    breakdown = month_cost_breakdown(db, month+'-01', month_end)
+    income, spent = breakdown['income'], breakdown['cash_spent']
     later += db.execute('SELECT COALESCE(SUM(difference_cents),0) FROM budget_account_reconciliations WHERE date>?', (month_end,)).fetchone()[0]
     reserved = reserved_cents(db, through=month_end) / 100
-    allocation = reserve_budget_costs(db, month+'-01', month_end)
+    allocation = {key: breakdown[key] for key in
+                  ('reserve_adjustment', 'reserve_contributions', 'reserve_released', 'reserve_settled')}
     expected_income = pending_amount_cents(db, month+'-01', month_end) / 100
     monthly_reserves=reserve_plans(db,month)
     reserve_remaining = round(sum(r['remaining'] for r in monthly_reserves),2)
@@ -116,10 +129,9 @@ def monthly_budget_totals(db, month):
             continue
         if root_id in reserve_remaining_by_root:
             reserve_remaining_by_root[root_id]+=remaining_cents
-            # A flagged deposit already counts in its category's spent, so it
-            # must not be removed from the remaining plan a second time.
-            if not reserve.get('funding_counts_as_cost'):
-                reserve_funded_by_root[root_id]+=funded_cents
+            # Every deposit already counts in its category's spent (the
+            # shared month-cost ledger), so it must not be removed from
+            # the remaining plan a second time, flagged or not.
         else:
             reserve_extra_cents+=remaining_cents
     remaining=round(sum(max(0,round(c['remaining']*100)-reserve_funded_by_root[c['id']],outstanding.get(c['id'],0),reserve_remaining_by_root[c['id']]) for c in categories if c['parent_id'] is None)/100+outstanding.get(None,0)/100,2)
@@ -137,12 +149,14 @@ def monthly_budget_totals(db, month):
         'period_spending': period_spending(db, month),
         'balance': round(balance, 2), 'income': income, 'planned': planned, 'spent': spent,
         'expected_income': expected_income,
-        'refunds': net[2]/100, 'remaining_commitments': remaining, 'loan_warnings': loan_warnings,
+        'refunds': breakdown['refunds'], 'remaining_commitments': remaining, 'loan_warnings': loan_warnings,
         'available_now': round(balance-reserved_cents(db)/100,2), 'reserve_plan_remaining': reserve_remaining,
         'reserve_plan_extra': reserve_extra,
-        **allocation, 'budget_spent': round(spent+allocation['reserve_adjustment'],2),
-        'budget_net': round(income-spent-allocation['reserve_adjustment'],2),
-        'remaining_in_plan': round(planned-spent-sum(c['spent']-c['actual_spent'] for c in categories if c['parent_id'] is None),2),
+        **allocation, 'budget_spent': breakdown['month_cost'],
+        'cash_spent': breakdown['cash_spent'], 'month_cost': breakdown['month_cost'],
+        'month_cost_breakdown': breakdown,
+        'budget_net': round(income-breakdown['month_cost'],2),
+        'remaining_in_plan': round(planned-breakdown['month_cost'],2),
         'reserved': reserved,
         'to_plan': round(balance - later / 100 + expected_income - remaining - reserved-reserve_extra, 2),
     }
