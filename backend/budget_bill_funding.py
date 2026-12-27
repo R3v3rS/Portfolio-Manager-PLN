@@ -38,3 +38,26 @@ def category_coverage(db, month):
         covered[bill['category_id']] += value['covered_cents']
         if value['paid']: settled[bill['category_id']] += value['covered_cents']
     return covered, settled
+
+
+def category_coverage_prior(db, month):
+    """Bill coverage earmarked before this month, by category.
+
+    Category plans are reduced only by this part: deposits made in the
+    month itself already count in the category's month cost, so
+    reducing the plan by them as well would count them twice.
+    """
+    from collections import defaultdict
+    from budget_bill_schedule import due_in_month
+    covered = defaultdict(int)
+    for bill in db.execute('SELECT * FROM budget_bills_v2'):
+        if not due_in_month(bill, month) or not bill['reserve_id']:
+            continue
+        value = occurrence(db, bill, month)
+        if (not bill['active'] and not value['paid']) or value['media']:
+            continue
+        prior = db.execute('''SELECT COALESCE(SUM(budget_cost_cents),0)
+            FROM budget_reserve_movements WHERE reserve_id=? AND date<?''',
+            (bill['reserve_id'], month + '-01')).fetchone()[0]
+        covered[bill['category_id']] += min(value['amount_cents'], max(0, prior))
+    return covered

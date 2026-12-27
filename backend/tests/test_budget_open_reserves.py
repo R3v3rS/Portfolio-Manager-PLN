@@ -71,7 +71,10 @@ class OpenReserveTest(unittest.TestCase):
         self.assertEqual(self.get_workspace()['totals']['to_plan'],9850)
         self.assertEqual(self.get_workspace()['categories'][0]['planned'],0)
         self.result(self.move(first,'ADD',100),201)
-        self.assertEqual(self.get_workspace()['categories'][0]['spent'],0)
+        # The deposit is month cost in its category (single definition),
+        # but it creates no category limit and does not change to_plan.
+        self.assertEqual(self.get_workspace()['categories'][0]['spent'],100)
+        self.assertEqual(self.get_workspace()['categories'][0]['planned'],0)
         self.assertEqual(self.get_workspace()['totals']['to_plan'],9850)
 
     def test_create_retry_and_invalid_amount_are_safe(self):

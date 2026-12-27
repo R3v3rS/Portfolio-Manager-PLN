@@ -9,7 +9,7 @@ export type BudgetCategory = {
   plan_details?: {ordinary_planned:number;ordinary_spent:number;ordinary_remaining:number;payments_planned:number;payments_pending:number;media_remaining:number;goal_reserve_planned?:number;goal_reserve_funded?:number;goal_reserve_remaining?:number;ordinary_over:number};
   id: number; name: string; icon: string; manual_plan: number;
   planned_bills: number; planned: number; spent: number; remaining: number;
-  monthly_reserve_plan?:number; monthly_reserve_managed?:boolean; actual_spent?:number;
+  monthly_reserve_plan?:number; monthly_reserve_managed?:boolean; actual_spent?:number; cash_spent?:number; month_cost?:number;
   is_unassigned?: boolean; parent_id?: number | null; parent_name?: string | null;
   path?: string; selection_label?: string; version?: number; has_children?: boolean;
   direct_spent?: number; direct_planned_bills?: number; children_plan?: number;
@@ -39,6 +39,11 @@ export type BudgetBill = {
   next_due_date?:string|null;
   payment_candidates?:{id:number;date:string;description:string;amount:number;version:number}[];
 };
+export type MonthCostBreakdown = {
+  income:number; entries_gross:number; refunds:number; cash_spent:number;
+  reserve_contributions:number; reserve_settled:number; reserve_released:number;
+  reserve_adjustment:number; month_cost:number;
+};
 export type BudgetWorkspace = {
   bank_transfers?:{id:number;date:string;description:string;amount:number;source_account_id:number;target_account_id:number;source_name:string;target_name:string;reserve_name:string|null;move_money?:number;reserve_action?:string}[];
   chart?:{date:string;cash_spent:number|null;budget_spent:number|null;cash_plan:number;budget_plan:number;daily_spent?:number|null;daily_plan?:number}[];
@@ -52,6 +57,7 @@ export type BudgetWorkspace = {
       first: string; through: string | null; spent: number; expense_count: number;
       reserve_contributions: number; reserve_released: number; reserve_settled: number;
       reserve_adjustment: number; budget_spent: number;
+      cash_spent?:number; month_cost?:number; month_cost_breakdown?:MonthCostBreakdown;
       refunds?:number;
     };
     balance: number; income: number; planned: number; spent: number;
@@ -63,6 +69,7 @@ export type BudgetWorkspace = {
     available_now?:number; reserve_plan_remaining?:number;reserve_plan_extra?:number;
     reserved?: number;
     budget_spent?:number; budget_net?:number; reserve_contributions?:number; reserve_released?:number; reserve_settled?:number;
+    cash_spent?:number; month_cost?:number; month_cost_breakdown?:MonthCostBreakdown;
   };
 };
 export type EntryInput = {

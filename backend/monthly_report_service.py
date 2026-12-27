@@ -8,7 +8,7 @@ from api.exceptions import ValidationError
 from database import get_db
 from loan_service import LoanService
 from actual_results_service import analyze
-from budget_summary_service import reserve_budget_costs
+from budget_month_cost_service import month_cost_breakdown
 from budget_category_hierarchy_service import category_workspace
 
 
@@ -41,7 +41,7 @@ def _budget(db, first, end):
     income,expenses,refunds=flows(db,*args,pln_only=True)
     spent = dict(db.execute('''SELECT l.category_id, SUM(CASE WHEN e.kind='EXPENSE' THEN l.amount_cents ELSE -l.amount_cents END) FROM budget_entry_lines_v2 l
         JOIN budget_entries_v2 e ON e.id=l.entry_id JOIN budget_accounts a ON a.id=e.account_id
-        WHERE (e.kind='EXPENSE' OR EXISTS(SELECT 1 FROM budget_purchase_refunds r WHERE r.entry_id=e.id)) AND e.date BETWEEN ? AND ? AND UPPER(COALESCE(a.currency,'PLN'))='PLN'
+        WHERE (e.kind='EXPENSE' OR EXISTS(SELECT 1 FROM budget_purchase_refunds r WHERE r.entry_id=e.id)) AND e.date BETWEEN ? AND ? AND e.annual_expense_id IS NULL AND UPPER(COALESCE(a.currency,'PLN'))='PLN'
         GROUP BY l.category_id''', args).fetchall())
     month = first.strftime('%Y-%m')
     categories = [{**c, 'difference': c['remaining']} for c in category_workspace(db, month, through=end.isoformat(), pln_only=True)
@@ -55,10 +55,14 @@ def _budget(db, first, end):
         WHERE t.date BETWEEN ? AND ? AND UPPER(COALESCE(a.currency,'PLN'))='PLN' GROUP BY t.direction''', args).fetchall()
     transfers = {r['direction']:r['amount']/100 for r in transfers}
     adjustments = db.execute("SELECT COALESCE(SUM(difference_cents),0),COUNT(*) FROM budget_account_reconciliations WHERE record_type='RECONCILIATION' AND date BETWEEN ? AND ?", args).fetchone()
-    allocation = reserve_budget_costs(db, *args)
+    breakdown = month_cost_breakdown(db, *args, pln_only=True)
+    allocation = {key: breakdown[key] for key in
+                  ('reserve_adjustment', 'reserve_contributions', 'reserve_released', 'reserve_settled')}
     return dict(income=income/100, expenses=expenses/100, refunds=refunds/100, net=(income-expenses)/100,
-                **allocation,budget_spent=round(expenses/100+allocation['reserve_adjustment'],2),
-                budget_net=round((income-expenses)/100-allocation['reserve_adjustment'],2),
+                **allocation,budget_spent=breakdown['month_cost'],
+                cash_spent=breakdown['cash_spent'],month_cost=breakdown['month_cost'],
+                month_cost_breakdown=breakdown,
+                budget_net=round(income/100-breakdown['month_cost'],2),
                 transfer_to_investments=transfers.get('OUT',0), transfer_from_investments=transfers.get('IN',0),
                 balance_adjustments=adjustments[0]/100,balance_checks=adjustments[1],
                 entry_count=len(rows), receipt_count=sum(bool(r['receipt_filename']) for r in rows),

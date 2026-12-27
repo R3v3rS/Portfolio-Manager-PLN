@@ -36,7 +36,10 @@ class BudgetClarityTest(unittest.TestCase):
         self.bill(frequency='ONCE',due_month='2026-10',due_day=15,amount=600,reserve_id=reserve)
         data=self.get_workspace();root=next(c for c in data['categories'] if c['id']==self.category)
         self.assertEqual(len(data['bills']),1)
-        self.assertEqual((root['planned'],root['plan_details']['payments_planned'],root['plan_details']['ordinary_planned'],root['plan_details']['ordinary_remaining']),(0,0,0,0))
+        # Gross plan under the single month-cost definition: the funded bill
+        # is a planned payment of 600 and the deposit is its month cost;
+        # it does not create an additional ordinary limit on top.
+        self.assertEqual((root['planned'],root['plan_details']['payments_planned'],root['plan_details']['ordinary_planned'],root['plan_details']['ordinary_remaining']),(600,600,0,0))
         self.assertEqual(root['reserve_covered'],600)
 
     def test_extra_on_one_reserve_does_not_hide_the_missing_contribution_to_another(self):

@@ -65,8 +65,10 @@ def rows(db, month, categories, bills, loans, reserves, totals):
         item['month_cost']=None if item['kind']=='INCOME' else item['done']
     for item in result:
         if item['kind'] not in ('BILLS','RESERVE_COST'):continue
-        settled=sum(m['settled'] for m in db.execute("""SELECT m.reserve_id,-m.budget_cost_cents settled
-            FROM budget_reserve_movements m WHERE m.kind='SPEND' AND substr(m.date,1,7)=?
+        from budget_month_cost_service import COUNTED_RESERVE
+        settled=sum(m['settled'] for m in db.execute(f"""SELECT m.reserve_id,-m.budget_cost_cents settled
+            FROM budget_reserve_movements m JOIN budget_reserves r ON r.id=m.reserve_id
+            WHERE {COUNTED_RESERVE} AND m.kind='SPEND' AND substr(m.date,1,7)=?
             AND m.budget_entry_id IS NOT NULL AND EXISTS(SELECT 1 FROM budget_bill_payments_v2 b WHERE b.entry_id=m.budget_entry_id)=?""",
             (month,int(item['kind']=='BILLS'))) if m['reserve_id'] not in {r['reserve_id'] for r in media})
         item['month_cost']=round(item['done']-settled/100,2)

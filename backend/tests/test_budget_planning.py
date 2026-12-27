@@ -207,7 +207,9 @@ class BudgetPlanningTest(unittest.TestCase):
         forecast=self.forecast()
         self.assertEqual(sum(e['amount'] for e in forecast['events'] if e['kind']=='BILL'),0)
         self.assertEqual(sum(e['amount'] for e in forecast['events'] if e['kind']=='RESERVE_COST'),600)
-        self.assertEqual(self.get_workspace()['totals']['planned'],0)
+        # Gross plan: the 600 deposit is already month cost, so the plan
+        # it funds stays visible instead of netting to zero.
+        self.assertEqual(self.get_workspace()['totals']['planned'],600)
         data=dict(month='2026-10',date='2026-10-03',version=1,reserve_version=2,request_id=str(uuid4()))
         db=get_db()
         db.execute("CREATE TRIGGER fail_payment BEFORE INSERT ON budget_bill_payments_v2 BEGIN SELECT RAISE(ABORT,'failed'); END");db.commit()
@@ -244,7 +246,7 @@ class BudgetPlanningTest(unittest.TestCase):
         self.bill(frequency='ONCE',due_month='2026-10',due_day=15,amount=600,reserve_id=reserve)
         self.result(self.plan(reserve,amount=600))
         totals=self.get_workspace()['totals']
-        self.assertEqual((totals['planned'],totals['reserve_plan_remaining'],totals['reserve_plan_extra'],totals['to_plan']),(400,400,0,9400))
+        self.assertEqual((totals['planned'],totals['reserve_plan_remaining'],totals['reserve_plan_extra'],totals['to_plan']),(600,400,0,9400))
         self.result(self.move(reserve,'ADD',400),201)
         self.assertEqual(self.get_workspace()['totals']['to_plan'],9400)
 

@@ -22,9 +22,9 @@ describe('Budget audit corrections',()=>{
     show(<BudgetCharts data={data}/>);
     expect(screen.getByRole('heading',{name:'Tempo wybranych kategorii'})).toBeInTheDocument();
     expect(screen.getByTestId('chart')).toHaveTextContent('"spent":40');
-    fireEvent.click(screen.getByRole('button',{name:'Obciążenie budżetu'}));
+    fireEvent.click(screen.getByRole('button',{name:'Koszt miesiąca'}));
     expect(screen.getByTestId('chart')).toHaveTextContent('"spent":250');
-    fireEvent.click(screen.getByRole('button',{name:'Faktyczne wydatki'}));
+    fireEvent.click(screen.getByRole('button',{name:'Wydatki z konta'}));
     expect(screen.getByTestId('chart')).toHaveTextContent('"spent":180');
   });
   it('shows completion of fixed costs separately from shopping pace',()=>{
