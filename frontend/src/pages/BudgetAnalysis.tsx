@@ -102,10 +102,10 @@ export default function BudgetAnalysis() {
             <YAxis tickFormatter={(value: number) => `${Math.round(value / 1000)}k`} />
             <Tooltip formatter={(value) => money(Number(value ?? 0))} />
             <Legend />
-            <Bar dataKey="income" name="Dochody" fill="#2e7d32" />
-            <Bar dataKey="month_cost" name="Koszt miesiąca" fill="#c62828" />
-            <Line type="monotone" dataKey="month_cost_avg3" name="Koszt, średnia 3 mies." stroke="#1565c0" dot={false} />
-            <Line type="monotone" dataKey="balance" name="Saldo" stroke="#6a1b9a" dot={false} />
+            <Bar dataKey="income" name="Dochody" fill="#34d399" />
+            <Bar dataKey="month_cost" name="Koszt miesiąca" fill="#f87171" />
+            <Line type="monotone" dataKey="month_cost_avg3" name="Koszt, średnia 3 mies." stroke="#9aa3ad" dot={false} />
+            <Line type="monotone" dataKey="balance" name="Saldo" stroke="#b1a1f5" dot={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </section>
@@ -129,7 +129,7 @@ export default function BudgetAnalysis() {
             const max = Math.max(1, ...category.values.map(value => Math.abs(value)));
             return <tr key={category.id}><th>{category.name}</th>
               {category.values.map((value, index) => <td key={data.months[index]}
-                style={{ backgroundColor: `rgba(198, 40, 40, ${Math.abs(value) / max * 0.45})` }}>{money(value)}</td>)}
+                style={{ backgroundColor: `rgba(248, 113, 113, ${Math.abs(value) / max * 0.45})` }}>{money(value)}</td>)}
               <td>{money(category.total)}</td><td>{money(category.average)}</td><td>{percent(category.share)}</td></tr>;
           })}</tbody>
         </table></div>

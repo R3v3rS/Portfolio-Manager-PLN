@@ -8,9 +8,9 @@
 .dc-heading-actions, .dc-editor-actions { display: flex; gap: .6rem; align-items: center; }
 .dc-button, .dc-icon-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.65rem; border: 1px solid var(--line); border-radius: .7rem; padding: .55rem .85rem; background: var(--surface); color: var(--ink); font-size: .8rem; font-weight: 650; }
 .dc-icon-button { min-width: 2.65rem; padding: .55rem; flex: none; }
-.dc-button:hover, .dc-icon-button:hover { background: var(--surface-muted); border-color: #4a767a; }
-.dc-primary { background: var(--accent); color: #123438; border-color: var(--accent); }
-.dc-primary:hover { background: #8deade; }
+.dc-button:hover, .dc-icon-button:hover { background: var(--surface-muted); border-color: #2f4a3e; }
+.dc-primary { background: var(--accent); color: #06281c; border-color: var(--accent); }
+.dc-primary:hover { background: #6ee7b7; }
 .dc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin-bottom: 1.4rem; }
 .dc-stat { display: flex; align-items: center; justify-content: space-between; gap: .6rem; position: relative; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: .8rem 1rem; }
 .dc-stat:hover, .dc-stat.is-selected { border-color: var(--accent); background: #1a333a; }
@@ -22,7 +22,7 @@
 .dc-toolbar nav { display: flex; flex-wrap: wrap; gap: .3rem; }
 .dc-toolbar nav button { padding: .55rem .7rem; font-size: .78rem; color: var(--muted); border-radius: .55rem; }
 .dc-toolbar nav button:hover { color: var(--ink); background: var(--surface-muted); }
-.dc-toolbar nav button.is-active { background: #1d4144; color: var(--accent); }
+.dc-toolbar nav button.is-active { background: #1e2b26; color: var(--accent); }
 .dc-filters { display: flex; flex-wrap: wrap; gap: .6rem; }
 .dc-filters input, .dc-filters select, .dc-field input, .dc-field select, .dc-field textarea { min-width: 0; border: 1px solid var(--line); border-radius: .65rem; background: var(--canvas); color: var(--ink); padding: .65rem .8rem; font-size: .82rem; }
 .dc-filters input { width: 12rem; }
@@ -30,7 +30,7 @@
 .dc-row { display: flex; align-items: center; gap: 1rem; padding: 1.25rem; border-bottom: 1px solid var(--line); border-left: 3px solid transparent; }
 .dc-row:last-child { border-bottom: 0; }
 .dc-row.is-overdue { border-left-color: #edaaa1; }
-.dc-source-icon { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; flex: none; background: #1d4144; color: var(--accent); border-radius: .85rem; }
+.dc-source-icon { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; flex: none; background: #1e2b26; color: var(--accent); border-radius: .85rem; }
 .dc-row-body { min-width: 0; flex: 1; }
 .dc-row-meta { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: .68rem; }
 .dc-row-meta > span:first-child { font-weight: 600; }
@@ -48,7 +48,7 @@
 .dc-empty svg { color: var(--accent); }
 .dc-empty h3 { color: var(--ink); font-size: 1.1rem; font-weight: 650; }
 .dc-empty p { max-width: 30rem; }
-.dc-editor { border: 1px solid #4a767a; border-radius: 1rem; padding: 1.4rem; background: var(--surface); margin-block: 1rem; }
+.dc-editor { border: 1px solid #2f4a3e; border-radius: 1rem; padding: 1.4rem; background: var(--surface); margin-block: 1rem; }
 .dc-editor fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-block: 1.2rem; }
 .dc-field { display: flex; flex-direction: column; gap: .4rem; font-size: .78rem; color: var(--muted); }
 .dc-wide { grid-column: 1 / -1; }
@@ -58,7 +58,7 @@
 .dc-error, .dc-warning, .dc-notice { padding: .85rem 1rem; border-radius: .75rem; margin-block: .8rem; font-size: .85rem; overflow-wrap: anywhere; }
 .dc-error { display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: #42282b; color: #fac0b8; }
 .dc-warning { background: #3c3423; color: #edcf9d; }
-.dc-notice { background: #1d4144; color: var(--accent); }
+.dc-notice { background: #1e2b26; color: var(--accent); }
 .dc-footer { display: grid; gap: .4rem; margin-top: 1rem; font-size: .72rem; color: var(--muted); }
 .dc-more { margin-top: 1rem; width: 100%; }
 .dc-analysis { border-top: 1px solid var(--line); padding-top: 1.5rem; }

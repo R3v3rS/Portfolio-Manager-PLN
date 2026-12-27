@@ -22,7 +22,7 @@ export function TrendChart<T extends object>({ data, series, unit = 'PLN', heigh
         <CartesianGrid stroke={chartColors.grid} vertical={false} strokeDasharray="3 6" />
         <XAxis dataKey="date" tickFormatter={chartDate} minTickGap={40} tick={{ fill: chartColors.text, fontSize: 11 }} tickLine={false} axisLine={false} />
         <YAxis width={65} tickFormatter={value => `${new Intl.NumberFormat('pl-PL', { notation: 'compact' }).format(Number(value))}${unit === '%' ? '%' : ''}`} tick={{ fill: chartColors.text, fontSize: 11 }} tickLine={false} axisLine={false} />
-        <Tooltip contentStyle={chartTooltip} labelStyle={{ color: '#edf7fa' }} labelFormatter={label => chartDate(String(label))} formatter={(value, name) => [format(Number(value)), name]} />
+        <Tooltip contentStyle={chartTooltip} labelStyle={{ color: '#e8eaed' }} labelFormatter={label => chartDate(String(label))} formatter={(value, name) => [format(Number(value)), name]} />
         {zero && <ReferenceLine y={0} stroke={chartColors.muted} />}
         {annotations.map(a=><ReferenceLine key={a.date} x={a.date} stroke={chartColors.secondary} strokeDasharray="2 6" label={{value:a.label,position:'insideTopRight',fill:chartColors.text,fontSize:10}} />)}
         <Legend onClick={item => { const key = String(item.dataKey); setHidden(previous => previous.includes(key) ? previous.filter(value => value !== key) : [...previous, key]); }} wrapperStyle={{ fontSize: 12, cursor: 'pointer', paddingTop: 12 }} />

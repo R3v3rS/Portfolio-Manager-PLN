@@ -1,11 +1,11 @@
 import type { AssetAllocation, AssetClass, GoalPortfolio } from '../../api_goals';
 
 export const assetClasses: { key: AssetClass; name: string; color: string }[] = [
-  { key: 'stocks', name: 'Akcje i ETF-y', color: '#67ded2' },
+  { key: 'stocks', name: 'Akcje i ETF-y', color: '#34d399' },
   { key: 'bonds', name: 'Obligacje', color: '#e5bc70' },
   { key: 'ppk', name: 'PPK', color: '#b1a1f5' },
   { key: 'savings', name: 'Oszczędności', color: '#80b8ef' },
-  { key: 'cash', name: 'Gotówka inwestycyjna', color: '#8fa9b3' },
+  { key: 'cash', name: 'Gotówka inwestycyjna', color: '#9aa3ad' },
 ];
 export const emptyAllocation = (): AssetAllocation => ({ stocks: 0, bonds: 0, ppk: 0, savings: 0, cash: 0 });
 export const goalMoney = (value: number | null) => value === null || !Number.isFinite(value) ? 'Brak pełnej wyceny' : `${value.toLocaleString('pl-PL', { maximumFractionDigits: 2, minimumFractionDigits: 2 })} PLN`;

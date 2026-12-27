@@ -4,7 +4,7 @@
 .rd-page .rd-positive { color:var(--rd-positive); }
 .rd-page .rd-negative { color:var(--rd-negative); }
 .rd-heading { display:flex; justify-content:space-between; align-items:center; gap:24px; padding:8px 0; }
-.rd-eyebrow { display:flex; align-items:center; gap:8px; color:#2563eb; font-size:10px; letter-spacing:.15em; font-weight:750; margin-bottom:10px; }
+.rd-eyebrow { display:flex; align-items:center; gap:8px; color:var(--accent); font-size:10px; letter-spacing:.15em; font-weight:750; margin-bottom:10px; }
 .dark .rd-eyebrow { color:var(--accent); }
 .rd-heading h1 { margin-bottom:9px; }
 .rd-heading p,.rd-section-heading p { color:var(--muted); font-size:13px; }
@@ -12,7 +12,7 @@
 .rd-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 15px; min-height:43px; border:1px solid var(--line); border-radius:10px; font-size:12px; font-weight:650; background:var(--surface); color:var(--ink); white-space:nowrap; }
 .rd-button:hover,.rd-icon:hover { background:var(--surface-muted); }
 .rd-button.rd-primary { background:var(--accent-strong); color:white; border-color:var(--accent-strong); }
-.rd-button.rd-primary:hover { background:#18998f; }
+.rd-button.rd-primary:hover { background:#059669; }
 .rd-refresh { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--muted); font-size:11px; padding:12px 15px; background:var(--surface-muted); border:1px solid var(--line); border-radius:10px; }
 .rd-refresh>span,.rd-refresh label { display:flex; align-items:center; gap:8px; }
 .rd-dot { display:inline-block; width:7px; height:7px; background:#10b981; border-radius:50%; flex-shrink:0; }
@@ -37,8 +37,8 @@
 .rd-workspace-top { display:flex; align-items:center; justify-content:space-between; gap:16px; border-bottom:1px solid var(--line); padding:12px 20px; }
 .rd-tabs { display:flex; align-items:center; gap:6px; }
 .rd-tabs button { padding:10px 13px; border-radius:8px; color:var(--muted); font-size:12px; font-weight:600; white-space:nowrap; }
-.rd-tabs button[aria-current='page'] { color:#2563eb; background:#eff6ff; }
-.dark .rd-tabs button[aria-current='page'] { color:var(--accent); background:#1d4144; }
+.rd-tabs button[aria-current='page'] { color:var(--accent); background:#1e2b26; }
+.dark .rd-tabs button[aria-current='page'] { color:var(--accent); background:#1e2b26; }
 .rd-tabs b { border-radius:4px; padding:1px 5px; background:var(--surface); font-size:10px; }
 .rd-filters { display:flex; flex-wrap:wrap; gap:10px; padding:20px 20px 10px; }
 .rd-filters select,.rd-toolbar select,.rd-section-heading select { font-size:12px; }
@@ -53,7 +53,7 @@
 .rd-toolbar label { display:flex; align-items:center; gap:8px; }
 .rd-toolbar select { border:0; background:transparent; min-height:35px; padding:5px; }
 .rd-toolbar .rd-check { margin-left:auto; }
-.rd-text-button { display:inline-flex; align-items:center; justify-content:center; gap:5px; font-size:11px; color:#2563eb; font-weight:600; }
+.rd-text-button { display:inline-flex; align-items:center; justify-content:center; gap:5px; font-size:11px; color:var(--accent); font-weight:600; }
 .dark .rd-text-button { color:var(--accent); }
 .rd-text-button:hover { text-decoration:underline; }
 .rd-selection { display:flex; flex-wrap:wrap; gap:9px; align-items:center; padding:12px 20px; background:var(--surface-muted); border-top:1px solid var(--line); font-size:11px; }
@@ -79,7 +79,7 @@
 .rd-spark { width:90px; height:32px; color:var(--accent); }
 .rd-status { width:fit-content; padding:3px 7px; border-radius:5px; background:var(--surface-muted); font-size:9px; font-weight:600; }
 .rd-recent { color:var(--rd-positive); }
-.rd-stale,.rd-missing { color:#a15a06; background:#ffedd5; }
+.rd-stale,.rd-missing { color:#fcd34d; background:#3d3020; }
 .dark .rd-stale,.dark .rd-missing { color:#fcd34d; background:#382d1a; }
 .rd-icon { display:inline-flex; align-items:center; justify-content:center; min-height:30px; min-width:30px; border:1px solid var(--line); border-radius:7px; color:var(--muted); }
 .rd-row-actions>div { display:flex; gap:6px; margin-top:6px; }

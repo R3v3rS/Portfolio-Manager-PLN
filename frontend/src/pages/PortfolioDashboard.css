@@ -7,7 +7,7 @@
 .io-button.io-primary { flex-shrink: 0; color: #0d2529; background: var(--accent); border-color: var(--accent); }
 .io-button.io-primary:hover { background: #90e9e0; }
 .investment-overview button:focus-visible, .investment-overview a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.io-summary { border: 1px solid #37666a; border-radius: 16px; background: linear-gradient(120deg, #163c40, #142b35); overflow: hidden; }
+.io-summary { border: 1px solid #2f4a3e; border-radius: 16px; background: linear-gradient(120deg, #163c40, #142b35); overflow: hidden; }
 .io-summary-main { display: grid; grid-template-columns: 1.25fr 1fr; padding: 20px 25px; gap: 24px; }
 .io-summary dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
 .io-summary dd { margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -.04em; font-weight: 700; line-height: 1.15; }

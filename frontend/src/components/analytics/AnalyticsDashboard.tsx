@@ -218,7 +218,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ portfolioId, su
       </div>
 
       <section className="chart-panel"><div className="chart-heading"><div><h2>Obsunięcia obecnego koszyka</h2><p>Spadek od poprzedniego szczytu · PLN · obecne udziały, bez gotówki</p></div></div>
-        <TrendChart data={performance?.drawdown_series ?? []} series={[{ key: 'value', name: 'Obsunięcie', color: '#f28d9c', area: true }]} unit="%" zero />
+        <TrendChart data={performance?.drawdown_series ?? []} series={[{ key: 'value', name: 'Obsunięcie', color: '#f87171', area: true }]} unit="%" zero />
         <p className="chart-note">To historia modelu obecnego koszyka, spójna ze wskaźnikiem maksymalnego obsunięcia. Nie odtwarza zmian składu portfela. {typeof rawMaxDrawdown === 'object' && rawMaxDrawdown ? `Szczyt: ${formatDate(rawMaxDrawdown.start_date)} · dołek: ${formatDate(rawMaxDrawdown.end_date)} · odrobienie: ${rawMaxDrawdown.recovery_date ? formatDate(rawMaxDrawdown.recovery_date) : 'jeszcze nie odrobiono'}` : ''}</p>
       </section>
       <CorrelationHeatmap rows={correlationData} period={period} />
