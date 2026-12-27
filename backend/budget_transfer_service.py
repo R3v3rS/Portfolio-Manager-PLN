@@ -31,9 +31,12 @@ def assert_unlinked_transactions(db, transaction_ids):
 
 
 def transfer_investment_cash(account_id, portfolio_id, amount, direction, description,
-                             date=None, envelope_id=None, sub_portfolio_id=None, request_id=None, commit=True):
+                             date=None, envelope_id=None, sub_portfolio_id=None, request_id=None,
+                             counts_as_month_cost=True, commit=True):
     if direction not in ('OUT','IN'):
         raise ValidationError('Wybierz kierunek transferu do lub z inwestycji.')
+    if type(counts_as_month_cost) is not bool:
+        raise ValidationError('Wybierz sposób rozliczenia wpłaty.')
     try:
         value = Decimal(str(amount))
         if not value.is_finite() or value <= 0 or value > Decimal('999999999.99') \
@@ -68,8 +71,10 @@ def transfer_investment_cash(account_id, portfolio_id, amount, direction, descri
         if request_id:
             previous = db.execute('SELECT * FROM budget_investment_transfers WHERE request_id = ?', (request_id,)).fetchone()
             if previous:
-                if (previous['account_id'], previous['portfolio_id'], previous['amount_cents'], previous['direction'], previous['date']) \
-                        != (account_id, target_id, amount_cents, direction, movement_date.isoformat()):
+                if (previous['account_id'], previous['portfolio_id'], previous['amount_cents'], previous['direction'],
+                        previous['date'], previous['counts_as_month_cost']) \
+                        != (account_id, target_id, amount_cents, direction, movement_date.isoformat(),
+                            int(counts_as_month_cost)):
                     raise ValidationError('Identyfikator transferu został już użyty dla innej operacji.')
                 if started_transaction: db.rollback()
                 return previous['id']
@@ -107,10 +112,10 @@ def transfer_investment_cash(account_id, portfolio_id, amount, direction, descri
         ''', ('EXPENSE' if sign < 0 else 'INCOME', amount, account_id, envelope_id, description, movement_date.isoformat()))
         transfer = db.execute('''
             INSERT INTO budget_investment_transfers
-                (account_id, portfolio_id, investment_transaction_id, budget_transaction_id, direction, amount_cents, date, description, request_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (account_id, portfolio_id, investment_transaction_id, budget_transaction_id, direction, amount_cents, date, description, request_id, counts_as_month_cost)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (account_id, target_id, investment.lastrowid, legacy.lastrowid, direction, amount_cents,
-              movement_date.isoformat(), description, request_id))
+              movement_date.isoformat(), description, request_id, int(counts_as_month_cost)))
         db.execute('DELETE FROM portfolio_history_cache WHERE portfolio_id IN (?, ?)', (root_id, target_id))
         if db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'analytics_cache'").fetchone():
             db.execute('DELETE FROM analytics_cache WHERE portfolio_id IN (?, ?)', (root_id, target_id))
