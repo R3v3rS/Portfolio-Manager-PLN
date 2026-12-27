@@ -45,8 +45,8 @@
 .bi-bank-table td label+label { margin-top:.45rem; }
 .bi-bank-table small { display:block; color:var(--muted); font-size:.7rem; line-height:1.6; margin-top:.3rem; overflow-wrap:anywhere; }
 .bi-bank-table .is-skipped { background:color-mix(in srgb,var(--surface-muted) 50%,var(--surface)); }
-.bi-error,.bi-bank-table .bi-error { color:#f28d9c; }
-.bi-page .bi-delete-receipt { color:#f28d9c; border-color:color-mix(in srgb,#f28d9c 40%,var(--line)); }
+.bi-error,.bi-bank-table .bi-error { color:#f87171; }
+.bi-page .bi-delete-receipt { color:#f87171; border-color:color-mix(in srgb,#f87171 40%,var(--line)); }
 .bi-warning-text,.bi-bank-table .bi-warning-text { color:#fcd898; }
 .bi-positive { color:var(--accent); }
 .bi-review-title { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; margin-top:1rem; }

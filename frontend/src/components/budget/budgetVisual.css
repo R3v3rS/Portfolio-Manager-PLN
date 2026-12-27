@@ -50,9 +50,9 @@
 .budget-bill-status { display:inline-flex; width:fit-content; align-items:center; gap:.35rem; border-radius:.5rem; padding:.3rem .5rem; font-size:.78rem; font-weight:600; }
 .budget-bill-status.is-paid { background:color-mix(in srgb,#4ade80 10%,var(--surface)); color:#86efac; }
 .budget-bill-status.is-pending { background:var(--surface-muted); color:var(--muted); }
-.budget-bill-status.is-overdue { background:color-mix(in srgb,#fb7185 12%,var(--surface)); color:#fda4af; }
+.budget-bill-status.is-overdue { background:color-mix(in srgb,#f87171 12%,var(--surface)); color:#fda4af; }
 .budget-bill-status.is-paused { background:var(--surface-muted); color:var(--muted); }
-.bp-obligation.is-overdue { border-left:3px solid #fb7185; padding-left:.85rem; }
+.bp-obligation.is-overdue { border-left:3px solid #f87171; padding-left:.85rem; }
 .budget-paid-bills { margin-top:1rem; padding:1rem; border:1px solid var(--line); border-radius:.85rem; }
 .budget-paid-bills>summary { cursor:pointer; font-size:.85rem; font-weight:600; color:var(--muted); }
 .budget-paid-bills>summary svg { display:inline; vertical-align:middle; margin-right:.4rem; color:#86efac; }
@@ -60,7 +60,7 @@
 .budget-page .bp-warning { border-color:color-mix(in srgb,#fbbf24 35%,var(--line)); color:#fcd898; }
 .budget-page .budget-entry-amount:not(.is-income) { color:var(--ink); }
 .budget-page .budget-entry-icon:not(.is-income) { background:var(--surface-muted); color:var(--muted); }
-.budget-page .budget-progress .is-over { background:#fb7185; }
+.budget-page .budget-progress .is-over { background:#f87171; }
 .budget-page .budget-progress .is-warning { background:#fbbf24; }
 @media(max-width:1100px) { .budget-month-highlights { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:700px) {
@@ -78,7 +78,7 @@
 }
 @media(max-width:430px) { .budget-month-highlights { grid-template-columns:1fr; } .budget-month-highlights article>span { min-height:0; } }
 .budget-pace-card { padding:1.25rem; border:1px solid var(--line); border-radius:1rem; background:var(--surface); }
-.budget-pace-heading { display:flex; align-items:center; gap:.8rem; color:var(--accent,#42e8e0); }
+.budget-pace-heading { display:flex; align-items:center; gap:.8rem; color:var(--accent,#34d399); }
 .budget-pace-heading span { display:block; font-size:.8rem; color:var(--muted); }
 .budget-pace-heading h3 { margin:.25rem 0 0; font-size:1.2rem; }
 .budget-pace-card.is-ahead { border-color:color-mix(in srgb,#fbbf24 45%,var(--line)); }

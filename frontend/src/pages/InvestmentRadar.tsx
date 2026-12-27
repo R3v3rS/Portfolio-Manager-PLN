@@ -14,7 +14,7 @@ import '../components/radar/radar.css';
 
 type Filters = { query:string; scope:string; sector:string; currency:string; type:string; status:string; sort:string };
 const initialFilters: Filters = {query:'',scope:'all',sector:'all',currency:'all',type:'all',status:'all',sort:'ticker'};
-const palette = ['#67ded2','#fbbf24','#c4a6f0','#84ccaa'];
+const palette = ['#34d399','#fbbf24','#c4a6f0','#84ccaa'];
 function Sparkline({item}:{item:RadarItem}) {
   const points = item.sparkline || [];
   if (points.length < 2) return <span className="rd-help">Brak historii</span>;

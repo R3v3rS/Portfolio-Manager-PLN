@@ -13,7 +13,7 @@ const accountLabels: Record<Portfolio['account_type'], string> = {
 };
 const accountColors: Record<Portfolio['account_type'], string> = {
   STANDARD: '#a2c1df', IKE: '#78b0f1', IKZE: '#dbad72',
-  BONDS: '#e6c577', SAVINGS: '#67ded2', PPK: '#bba1e8',
+  BONDS: '#e6c577', SAVINGS: '#34d399', PPK: '#bba1e8',
 };
 const assetValue = (p: Portfolio) => p.valuation_status === 'incomplete' ? undefined : p.asset_value ?? p.portfolio_value;
 const investmentResult = (p: Portfolio) => p.valuation_status === 'incomplete' ? undefined : p.investment_result ?? p.total_result;

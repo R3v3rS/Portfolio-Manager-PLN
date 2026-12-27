@@ -166,7 +166,7 @@ export default function LoanWorkspaceDetail() {
     return { identical, points: dates.map((date, index) => ({ date, baseline: basePoints[index], variant: variantPoints[index] })) };
   }, [data, view]);
   const balanceSeries = chart?.identical ? [{ key: 'baseline', name: 'Harmonogram bez zmian' }] : [
-    { key: 'baseline', name: 'Bez nadpłat', color: '#8fa9b3', dashed: true },
+    { key: 'baseline', name: 'Bez nadpłat', color: '#9aa3ad', dashed: true },
     { key: 'variant', name: view === 'scenario' ? 'Wariant symulowany' : 'Zapisane nadpłaty' },
   ];
 
