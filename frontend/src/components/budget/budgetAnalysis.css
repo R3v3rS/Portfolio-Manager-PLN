@@ -1,0 +1,25 @@
+.ba-toolbar { justify-content: space-between; }
+.ba-periods { display: flex; gap: 4px; flex-wrap: wrap; }
+.ba-periods button { padding: 6px 12px; border: 1px solid var(--budget-border, #ccc); border-radius: 999px; background: transparent; cursor: pointer; }
+.ba-periods button.is-active { background: #1565c0; border-color: #1565c0; color: #fff; }
+.ba-panel { margin-top: 16px; }
+.ba-panel h2 { margin: 0 0 12px; font-size: 1rem; }
+.ba-scroll { overflow-x: auto; }
+.ba-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+.ba-table th, .ba-table td { padding: 6px 8px; text-align: right; white-space: nowrap; }
+.ba-table th:first-child { text-align: left; }
+.ba-table thead th { border-bottom: 2px solid var(--budget-border, #ddd); }
+.ba-table tbody tr { border-bottom: 1px solid var(--budget-border, #eee); }
+.ba-over { color: #c62828; font-weight: 600; }
+.ba-under { color: #2e7d32; }
+.ba-waterfall { display: grid; gap: 6px; }
+.ba-waterfall-row { display: grid; grid-template-columns: minmax(140px, 220px) 1fr minmax(110px, auto); align-items: center; gap: 12px; font-size: 0.875rem; }
+.ba-waterfall-track { height: 14px; background: rgba(0, 0, 0, 0.06); border-radius: 4px; overflow: hidden; }
+.ba-waterfall-track div { height: 100%; background: #90a4ae; }
+.ba-waterfall-row.is-income .ba-waterfall-track div { background: #2e7d32; }
+.ba-waterfall-row.is-cost .ba-waterfall-track div { background: #c62828; }
+.ba-waterfall-row.is-relief .ba-waterfall-track div { background: #66bb6a; }
+.ba-waterfall-row.is-total { font-weight: 600; }
+.ba-waterfall-row.is-total .ba-waterfall-track div { background: #1565c0; }
+.ba-waterfall-row.is-annual { opacity: 0.75; }
+.ba-waterfall-row strong { text-align: right; }
