@@ -14,8 +14,10 @@ export interface AccountHistory {
   title:string; detail:string; notes:string; amount:number;
   previous_balance?:number; observed_balance?:number;
 }
+export interface PortfolioTarget { id:number; name:string; account_type?:string|null; parent_portfolio_id?:number|null }
 export interface AccountsWorkspace {
   as_of:string; accounts:ManagedAccount[]; reserves:AccountReserve[]; history:AccountHistory[]; warnings:string[];
+  portfolios?:PortfolioTarget[];
   totals:{balance:number;reserved:number;available:number;cash_balance?:number;credit_card_debt?:number;credit_card_overpayment?:number};
 }
 export interface AccountTransferInput {
@@ -23,11 +25,16 @@ export interface AccountTransferInput {
   move_money:boolean; reserve_id:number|null; version?:number; source_balance:number; target_balance:number;
   reserve_action?:'MOVE'|'FUND';
 }
+export interface AccountPortfolioTransferInput {
+  account_id:number; portfolio_id:number; amount:number; date:string; notes:string;
+  source_balance:number; counts_as_month_cost:boolean;
+}
 const client=createApiClient('/budget/accounts');
 export const accountsApi={
   get:()=>client.get<AccountsWorkspace>(''),
   create:(name:string,balance:number,request_id:string,account_type?:'BANK'|'CREDIT_CARD')=>client.post<{id:number}>('',{name,balance,request_id,...(account_type?{account_type}:{})}),
   transfer:(input:AccountTransferInput,request_id:string)=>client.post<{id:number}>('/transfers',{...input,request_id}),
+  transferToPortfolio:(input:AccountPortfolioTransferInput,request_id:string)=>client.post<{id:number}>('/transfers/to-portfolio',{...input,request_id}),
   openingBalance:(id:number,input:{balance?:number;from_reconciliation_id?:number;expected_balance:number;expected_opening_id:number|null;notes:string},request_id:string)=>
     client.post<{id:number}>(`/${id}/opening-balance`,{...input,request_id}),
   reconcile:(id:number,balance:number,expected_balance:number,notes:string,request_id:string)=>

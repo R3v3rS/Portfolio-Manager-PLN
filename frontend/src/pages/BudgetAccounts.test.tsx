@@ -5,13 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BudgetAccounts from './BudgetAccounts';
 import { accountsApi, type AccountsWorkspace } from '../api_accounts';
 
-vi.mock('../api_accounts',()=>({accountsApi:{get:vi.fn(),create:vi.fn(),transfer:vi.fn(),reconcile:vi.fn(),openingBalance:vi.fn()}}));
+vi.mock('../api_accounts',()=>({accountsApi:{get:vi.fn(),create:vi.fn(),transfer:vi.fn(),transferToPortfolio:vi.fn(),reconcile:vi.fn(),openingBalance:vi.fn()}}));
 const workspace=():AccountsWorkspace=>({as_of:'2026-10-02',totals:{balance:10000,reserved:800,available:9200},warnings:[],
   accounts:[{id:1,name:'Konto osobiste',balance:8000,reserved:500,available:7500,verified_on:'2026-10-02',allocations:[{reserve_id:7,name:'Ubezpieczenie auta',amount:500,due_date:'2027-09-30',version:2}]},
     {id:2,name:'Konto oszczędnościowe',balance:2000,reserved:300,available:1700,verified_on:null,allocations:[{reserve_id:7,name:'Ubezpieczenie auta',amount:300,due_date:'2027-09-30',version:2}]}],
   reserves:[{id:7,name:'Ubezpieczenie auta',version:2,locations:[{account_id:1,account_name:'Konto osobiste',amount:500},{account_id:2,account_name:'Konto oszczędnościowe',amount:300}]}],history:[]});
 const show=(path='/budget/accounts')=>render(<MemoryRouter initialEntries={[path]}><BudgetAccounts/></MemoryRouter>);
-beforeEach(()=>{setBudgetManagement(true);vi.resetAllMocks();vi.mocked(accountsApi.get).mockResolvedValue(workspace());vi.mocked(accountsApi.create).mockResolvedValue({id:3});vi.mocked(accountsApi.transfer).mockResolvedValue({id:1});vi.mocked(accountsApi.reconcile).mockResolvedValue({id:1});});
+beforeEach(()=>{setBudgetManagement(true);vi.resetAllMocks();vi.mocked(accountsApi.get).mockResolvedValue(workspace());vi.mocked(accountsApi.create).mockResolvedValue({id:3});vi.mocked(accountsApi.transfer).mockResolvedValue({id:1});vi.mocked(accountsApi.transferToPortfolio).mockResolvedValue({id:1});vi.mocked(accountsApi.reconcile).mockResolvedValue({id:1});});
 
 describe('Budget accounts',()=>{
   it('creates a credit card using the outstanding debt, without using the credit limit as cash',async()=>{
@@ -112,6 +112,35 @@ describe('Budget accounts',()=>{
     await screen.findByText(/Odłożono 150,00.*Ubezpieczenie auta/);
     expect(accountsApi.transfer).toHaveBeenCalledWith(expect.objectContaining({source_account_id:1,target_account_id:2,
       reserve_id:7,reserve_action:'FUND',amount:150,move_money:true,version:2}),expect.any(String));
+  });
+  it('moves cash to a savings or investment portfolio and can leave the month untouched',async()=>{
+    const data=workspace();data.portfolios=[{id:5,name:'IKE Obligacje'},{id:6,name:'Poduszka',account_type:'SAVINGS',parent_portfolio_id:null}];
+    vi.mocked(accountsApi.get).mockResolvedValue(data);
+    show();await screen.findByRole('heading',{name:'Konto osobiste'});
+    fireEvent.click(screen.getByRole('button',{name:'Zapisz przelew'}));
+    fireEvent.change(screen.getByLabelText('Cel przelewu'),{target:{value:'PORTFOLIO'}});
+    expect(screen.queryByLabelText('Na konto')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Na portfel'),{target:{value:'6'}});
+    expect(screen.getByLabelText('Obciąża wolne środki tego miesiąca')).toBeChecked();
+    fireEvent.click(screen.getByLabelText('Obciąża wolne środki tego miesiąca'));
+    fireEvent.change(screen.getByLabelText('Kwota w PLN'),{target:{value:'1000'}});
+    fireEvent.submit(screen.getByLabelText('Kwota w PLN').closest('form')!);
+    await screen.findByText(/Zmniejszono tylko saldo konta; wolne środki miesiąca bez zmian/);
+    expect(accountsApi.transferToPortfolio).toHaveBeenCalledWith(expect.objectContaining({account_id:1,portfolio_id:6,
+      amount:1000,counts_as_month_cost:false,source_balance:8000}),expect.any(String));
+    expect(accountsApi.transfer).not.toHaveBeenCalled();
+  });
+  it('charges the month by default when moving cash to a portfolio',async()=>{
+    const data=workspace();data.portfolios=[{id:6,name:'Poduszka'}];
+    vi.mocked(accountsApi.get).mockResolvedValue(data);
+    show();await screen.findByRole('heading',{name:'Konto osobiste'});
+    fireEvent.click(screen.getByRole('button',{name:'Zapisz przelew'}));
+    fireEvent.change(screen.getByLabelText('Cel przelewu'),{target:{value:'PORTFOLIO'}});
+    fireEvent.change(screen.getByLabelText('Na portfel'),{target:{value:'6'}});
+    fireEvent.change(screen.getByLabelText('Kwota w PLN'),{target:{value:'400'}});
+    fireEvent.submit(screen.getByLabelText('Kwota w PLN').closest('form')!);
+    await waitFor(()=>expect(accountsApi.transferToPortfolio).toHaveBeenCalledWith(expect.objectContaining({portfolio_id:6,
+      amount:400,counts_as_month_cost:true}),expect.any(String)));
   });
   it('shows where each part of the reserve is held without counting it twice',async()=>{
     show();await screen.findByRole('heading',{name:'Konto osobiste'});

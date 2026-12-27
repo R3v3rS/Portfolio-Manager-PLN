@@ -16,6 +16,11 @@ def transfer_accounts():
     return success_response(accounts.transfer(body()),status=201)
 
 
+@accounts_bp.post('/transfers/to-portfolio')
+def transfer_to_portfolio():
+    return success_response(accounts.transfer_to_portfolio(body()),status=201)
+
+
 @accounts_bp.post('/')
 def create_account():
     return success_response(accounts.create(body()),status=201)
